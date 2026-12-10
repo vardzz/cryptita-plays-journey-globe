@@ -8,8 +8,9 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vitest run src",
+    "test:watch": "vitest src",
+    "test:e2e": "playwright test",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -23,7 +24,9 @@
     "world-atlas": "^2.0.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.24.0",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.1.4",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
