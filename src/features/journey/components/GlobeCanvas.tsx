@@ -13,7 +13,17 @@ interface PinDatum extends JourneyPin {
   status: EventStatus;
   isSelected: boolean;
   venueName: string;
+  cityLabel: string;
+  eventTitle: string;
+  dateText: string;
   ariaLabel: string;
+}
+
+interface ArcDatum {
+  startLat: number;
+  startLng: number;
+  endLat: number;
+  endLng: number;
 }
 
 const LAND_FEATURES = (() => {
@@ -233,6 +243,9 @@ export default function GlobeCanvas() {
         status,
         isSelected: pin.venueId === selectedVenueId,
         venueName,
+        cityLabel: venue ? `${venue.city}, ${venue.country}` : "",
+        eventTitle: defaultEvent?.title ?? venueName,
+        dateText,
         ariaLabel,
       };
     });
@@ -245,6 +258,20 @@ export default function GlobeCanvas() {
     );
     return items;
   }, [pins, selectedVenueId, getVenueById, eventById]);
+
+  const arcsData = useMemo<ArcDatum[]>(() => {
+    if (pins.length < 2) return [];
+    const arcs: ArcDatum[] = [];
+    for (let i = 0; i < pins.length - 1; i += 1) {
+      arcs.push({
+        startLat: pins[i].lat,
+        startLng: pins[i].lng,
+        endLat: pins[i + 1].lat,
+        endLng: pins[i + 1].lng,
+      });
+    }
+    return arcs;
+  }, [pins]);
 
   const ringsData = useMemo(() => {
     if (reducedMotion || !selectedVenueId) return [];
@@ -283,7 +310,18 @@ export default function GlobeCanvas() {
         hexPolygonResolution={3}
         hexPolygonMargin={0.55}
         hexPolygonUseDots={true}
-        hexPolygonColor={() => "rgba(217, 200, 237, 0.35)"}
+        hexPolygonColor={() => "rgba(217, 200, 237, 0.42)"}
+        arcsData={arcsData}
+        arcStartLat={(d) => (d as ArcDatum).startLat}
+        arcStartLng={(d) => (d as ArcDatum).startLng}
+        arcEndLat={(d) => (d as ArcDatum).endLat}
+        arcEndLng={(d) => (d as ArcDatum).endLng}
+        arcColor={() => ["rgba(209, 161, 244, 0.55)", "rgba(151, 28, 230, 0.55)"]}
+        arcStroke={0.45}
+        arcDashLength={0.45}
+        arcDashGap={0.25}
+        arcDashAnimateTime={reducedMotion ? 0 : 2800}
+        arcsTransitionDuration={0}
         htmlElementsData={pinData}
         htmlLat={(d) => (d as PinDatum).lat}
         htmlLng={(d) => (d as PinDatum).lng}
@@ -316,6 +354,23 @@ export default function GlobeCanvas() {
             count.textContent = String(pin.count);
             btn.appendChild(count);
           }
+
+          const tooltip = document.createElement("span");
+          tooltip.className = "journey-pin__tooltip";
+          tooltip.setAttribute("aria-hidden", "true");
+          const statusWord =
+            pin.status === "live"
+              ? "Happening now"
+              : pin.status === "upcoming"
+                ? "Upcoming"
+                : "Past";
+          const tipTitle = document.createElement("strong");
+          tipTitle.textContent = pin.eventTitle;
+          const tipMeta = document.createElement("span");
+          tipMeta.textContent = `${pin.cityLabel || pin.venueName} · ${pin.dateText} · ${statusWord}`;
+          tooltip.appendChild(tipTitle);
+          tooltip.appendChild(tipMeta);
+          btn.appendChild(tooltip);
 
           btn.addEventListener("pointerdown", (e) => {
             e.stopPropagation();

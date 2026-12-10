@@ -84,49 +84,16 @@ export function JourneyGlobe() {
         role="group"
         aria-label="Interactive globe of events"
       >
-        <div className="journey-brand">
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 28 28"
-            fill="none"
-            aria-hidden="true"
-            className="journey-brand__mark"
-          >
-            <path
-              d="M14 2.5L23.5 8v12L14 25.5 4.5 20V8L14 2.5z"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M14 8.5l5 2.9v5.2l-5 2.9-5-2.9v-5.2l5-2.9z"
-              fill="currentColor"
-            />
-          </svg>
-          <span className="journey-brand__text">
-            Cryptita
-            <br />
-            Plays
-          </span>
-        </div>
-
         <div className="journey-globe-intro">
           <p className="chapter-label journey-globe-intro__label">
             <span className="journey-globe-intro__slash" aria-hidden="true">
               /
             </span>
-            <span>Field notes &amp; events</span>
+            <span>Events &amp; community</span>
           </p>
           <h2 className="journey-globe-intro__title">
-            A world of
-            <br />
-            shared <em>learning.</em>
+            A world of <em>learning</em>, connected through events.
           </h2>
-          <p className="journey-globe-intro__subtitle">
-            Discover our events, workshops, and community gatherings across the
-            globe.
-          </p>
         </div>
 
         <div className="journey-globe-canvas-wrap">
@@ -190,40 +157,38 @@ export function JourneyGlobe() {
               </button>
             </div>
 
-            <div className="journey-dock-divider" aria-hidden="true" />
-
-            <ul className="journey-legend" aria-label="Map legend">
-              <li className="journey-legend__item">
-                <span
-                  className="journey-legend__symbol journey-legend__symbol--past"
-                  aria-hidden="true"
-                />
-                <span>Past</span>
-              </li>
-              <li className="journey-legend__item">
-                <span
-                  className="journey-legend__symbol journey-legend__symbol--live"
-                  aria-hidden="true"
-                />
-                <span>Live</span>
-              </li>
-              <li className="journey-legend__item">
-                <span
-                  className="journey-legend__symbol journey-legend__symbol--upcoming"
-                  aria-hidden="true"
-                />
-                <span>Upcoming</span>
-              </li>
-              <li className="journey-legend__item">
-                <span className="journey-legend__count" aria-hidden="true">
-                  3
-                </span>
-                <span>Campus count</span>
-              </li>
-            </ul>
+            <MotionToggle />
           </div>
 
-          <MotionToggle />
+          <ul className="journey-legend" aria-label="Map legend">
+            <li className="journey-legend__item">
+              <span
+                className="journey-legend__symbol journey-legend__symbol--upcoming"
+                aria-hidden="true"
+              />
+              <span>Upcoming</span>
+            </li>
+            <li className="journey-legend__item">
+              <span
+                className="journey-legend__symbol journey-legend__symbol--live"
+                aria-hidden="true"
+              />
+              <span>Happening now</span>
+            </li>
+            <li className="journey-legend__item">
+              <span
+                className="journey-legend__symbol journey-legend__symbol--past"
+                aria-hidden="true"
+              />
+              <span>Past</span>
+            </li>
+            <li className="journey-legend__item">
+              <span className="journey-legend__count" aria-hidden="true">
+                3
+              </span>
+              <span>Campus count</span>
+            </li>
+          </ul>
         </div>
       </div>
     </div>
