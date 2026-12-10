@@ -112,7 +112,7 @@ export default function GlobeCanvas() {
     if (!venue) return;
 
     globe.pointOfView(
-      { lat: venue.lat, lng: venue.lng, altitude: 1.2 },
+      { lat: venue.lat, lng: venue.lng, altitude: 0.35 },
       reducedMotion ? 0 : 900,
     );
   }, [
@@ -315,9 +315,9 @@ export default function GlobeCanvas() {
         htmlAltitude={(d) => {
           const pin = d as PinDatum;
           if (pin.isSelected) return 0.003;
-          if (pin.status === "live") return 0.0025;
-          if (pin.status === "upcoming") return 0.002;
-          return 0.001;
+          if (pin.status === "live") return 0.002;
+          if (pin.status === "upcoming") return 0.0015;
+          return 0;
         }}
         htmlElement={(d) => {
           const pin = d as PinDatum;
@@ -378,7 +378,7 @@ export default function GlobeCanvas() {
         ringsData={ringsData}
         ringLat={(d) => (d as PinDatum).lat}
         ringLng={(d) => (d as PinDatum).lng}
-        ringAltitude={0.004}
+        ringAltitude={0.0035}
         ringColor={() => (t: number) =>
           `rgba(151, 28, 230, ${Math.max(0, 1 - t)})`
         }

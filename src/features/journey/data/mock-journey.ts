@@ -61,8 +61,8 @@ export const MOCK_VENUES: JourneyVenue[] = [
     name: "Cebu IT Park",
     city: "Cebu City",
     country: "Philippines",
-    lat: 10.327,
-    lng: 123.906,
+    lat: 10.3296,
+    lng: 123.9059,
   },
 ];
 
