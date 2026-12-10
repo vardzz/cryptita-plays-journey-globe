@@ -25,6 +25,12 @@ function JourneyShell() {
           view === "split" ? "journey-layout--split" : "journey-layout--list"
         }`}
       >
+        {view === "split" && (
+          <div className="journey-globe-pane">
+            <JourneyGlobe />
+          </div>
+        )}
+
         <aside
           className="journey-sidebar"
           aria-labelledby="journey-page-title"
@@ -55,12 +61,6 @@ function JourneyShell() {
             <p>Sample data for design review. Not real event records.</p>
           </footer>
         </aside>
-
-        {view === "split" && (
-          <div className="journey-globe-pane">
-            <JourneyGlobe />
-          </div>
-        )}
       </div>
 
       <LiveRegion />
