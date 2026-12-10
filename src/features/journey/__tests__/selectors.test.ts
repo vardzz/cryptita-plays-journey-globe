@@ -34,8 +34,8 @@ describe("getStatus", () => {
     expect(getStatus({ ...baseEvent, date: "2026-12-09" }, TODAY)).toBe("past");
   });
 
-  it("treats an event happening today as upcoming", () => {
-    expect(getStatus({ ...baseEvent, date: TODAY }, TODAY)).toBe("upcoming");
+  it("treats an event happening today as live", () => {
+    expect(getStatus({ ...baseEvent, date: TODAY }, TODAY)).toBe("live");
   });
 
   it("treats an event after today as upcoming", () => {
@@ -44,13 +44,13 @@ describe("getStatus", () => {
     );
   });
 
-  it("treats a multi-day event spanning today as upcoming", () => {
+  it("treats a multi-day event spanning today as live", () => {
     expect(
       getStatus({ ...baseEvent, date: "2026-12-08", endDate: "2026-12-10" }, TODAY),
-    ).toBe("upcoming");
+    ).toBe("live");
     expect(
       getStatus({ ...baseEvent, date: "2026-12-08", endDate: "2026-12-12" }, TODAY),
-    ).toBe("upcoming");
+    ).toBe("live");
   });
 });
 
@@ -66,12 +66,12 @@ describe("getManilaToday", () => {
 });
 
 describe("groupEvents", () => {
-  it("orders upcoming groups first (alphabetical), past-only groups next, and online always last", () => {
+  it("orders active (live/upcoming) groups first (alphabetical), past-only groups next, and online always last", () => {
     const sections = groupEvents(MOCK_EVENTS, MOCK_GROUPS, "all", TODAY, MOCK_VENUES);
     expect(sections.map((s) => s.group.id)).toEqual([
+      "cebu-web3",
       "nus",
       "uplb",
-      "cebu-web3",
       "dlsu",
       "cryptita-online",
     ]);
@@ -89,7 +89,19 @@ describe("groupEvents", () => {
     expect(uplb?.pastCount).toBe(2);
   });
 
-  it("filters to upcoming only and omits past-only groups", () => {
+  it("filters to live only", () => {
+    const sections = groupEvents(
+      MOCK_EVENTS,
+      MOCK_GROUPS,
+      "live",
+      TODAY,
+      MOCK_VENUES,
+    );
+    expect(sections.map((s) => s.group.id)).toEqual(["cebu-web3"]);
+    expect(sections[0]?.liveCount).toBe(1);
+  });
+
+  it("filters to upcoming only and omits past-only and live-only groups", () => {
     const sections = groupEvents(
       MOCK_EVENTS,
       MOCK_GROUPS,
@@ -102,7 +114,7 @@ describe("groupEvents", () => {
       "uplb",
       "cryptita-online",
     ]);
-    expect(sections.every((s) => s.pastCount === 0)).toBe(true);
+    expect(sections.every((s) => s.pastCount === 0 && s.liveCount === 0)).toBe(true);
   });
 
   it("filters to past only and omits upcoming-only groups", () => {
@@ -128,6 +140,7 @@ describe("buildPins & pin helpers", () => {
       lat: 14.1653,
       lng: 121.2411,
       count: 3,
+      hasLive: false,
       hasUpcoming: true,
       eventIds: [
         "uplb-hands-on-session",
@@ -136,6 +149,10 @@ describe("buildPins & pin helpers", () => {
       ],
     });
     expect(pinStatus(uplbPin!)).toBe("upcoming");
+
+    const cebuPin = pins.find((p) => p.venueId === "cebu-it-park");
+    expect(cebuPin?.hasLive).toBe(true);
+    expect(pinStatus(cebuPin!)).toBe("live");
   });
 
   it("removes venues with no matching events when filtered", () => {
@@ -186,8 +203,10 @@ describe("getValidEvents", () => {
       },
     ];
 
+    const onlineEvent = MOCK_EVENTS.find((e) => e.format === "online")!;
+
     const onlineWithCoords = {
-      ...MOCK_EVENTS[6],
+      ...onlineEvent,
       id: "online-with-coords",
       lat: 14.1,
       lng: 121.2,
@@ -198,7 +217,7 @@ describe("getValidEvents", () => {
       // Duplicate id
       { ...MOCK_EVENTS[0], title: "Duplicate" },
       // Online with a venue
-      { ...MOCK_EVENTS[6], id: "online-with-venue", venueId: "uplb-main" },
+      { ...onlineEvent, id: "online-with-venue", venueId: "uplb-main" },
       // Online with unexpected coordinates
       onlineWithCoords,
       // In-person without venueId
