@@ -5,7 +5,7 @@ interface StatusBadgeProps {
 }
 
 const LABELS: Record<EventStatus, string> = {
-  live: "Live",
+  live: "Happening now",
   upcoming: "Upcoming",
   past: "Past",
 };
