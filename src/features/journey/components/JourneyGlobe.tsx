@@ -189,15 +189,7 @@ export function JourneyGlobe() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                OpenStreetMap
-              </a>{" "}
-              ·{" "}
-              <a
-                href="https://carto.com/attributions"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                CARTO
+                OpenStreetMap contributors
               </a>
             </p>
             <MotionToggle />

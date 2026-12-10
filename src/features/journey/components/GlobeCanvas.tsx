@@ -292,7 +292,7 @@ export default function GlobeCanvas() {
         height={size.height}
         backgroundColor="rgba(0,0,0,0)"
         globeTileEngineUrl={(x, y, level) =>
-          `https://basemaps.cartocdn.com/rastertiles/voyager/${level}/${x}/${y}.png`
+          `https://tile.openstreetmap.org/${level}/${x}/${y}.png`
         }
         showAtmosphere={true}
         atmosphereColor="#971ce6"
