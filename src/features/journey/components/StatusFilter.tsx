@@ -3,6 +3,7 @@ import type { StatusFilterValue } from "../types";
 
 const FILTER_OPTIONS: { value: StatusFilterValue; label: string }[] = [
   { value: "all", label: "All" },
+  { value: "live", label: "Live" },
   { value: "upcoming", label: "Upcoming" },
   { value: "past", label: "Past" },
 ];
@@ -12,7 +13,7 @@ export function StatusFilter() {
 
   return (
     <div
-      className="journey-segmented"
+      className="journey-segmented journey-segmented--light"
       role="group"
       aria-label="Filter events by status"
     >

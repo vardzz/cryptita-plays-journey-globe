@@ -14,12 +14,20 @@ const KIND_LABELS: Record<GroupedEvents["group"]["kind"], string> = {
 
 export function GroupSection({ section }: GroupSectionProps) {
   const { getVenueById } = useJourney();
-  const { group, events, upcomingCount, pastCount } = section;
+  const { group, events, liveCount, upcomingCount, pastCount } = section;
   const isOnline = group.kind === "online";
 
   const firstVenueId = events.find((e) => e.venueId !== null)?.venueId ?? null;
   const venue = getVenueById(firstVenueId);
   const totalCount = events.length;
+
+  const countParts: string[] = [];
+  if (liveCount > 0) countParts.push(`${liveCount} live`);
+  countParts.push(`${upcomingCount} upcoming`);
+  countParts.push(`${pastCount} past`);
+  countParts.push(
+    `${totalCount} ${totalCount === 1 ? "event" : "events"} at this campus`,
+  );
 
   return (
     <section
@@ -73,10 +81,7 @@ export function GroupSection({ section }: GroupSectionProps) {
                 {venue.name} · {venue.city}, {venue.country}
               </p>
             )}
-            <p className="journey-group__counts">
-              {upcomingCount} upcoming · {pastCount} past · {totalCount}{" "}
-              {totalCount === 1 ? "event" : "events"} at this campus
-            </p>
+            <p className="journey-group__counts">{countParts.join(" · ")}</p>
           </div>
         )}
       </header>

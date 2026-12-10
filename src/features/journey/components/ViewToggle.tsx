@@ -9,7 +9,11 @@ export function ViewToggle() {
   const { view, setView, forcedListOnly } = useJourney();
 
   return (
-    <div className="journey-segmented" role="group" aria-label="View mode">
+    <div
+      className="journey-segmented journey-segmented--light"
+      role="group"
+      aria-label="View mode"
+    >
       {VIEW_OPTIONS.map((option) => {
         const disabled = forcedListOnly && option.value === "split";
         return (

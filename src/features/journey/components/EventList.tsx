@@ -5,11 +5,13 @@ export function EventList() {
   const { groupedSections, filter, setFilter } = useJourney();
 
   const emptyMessage =
-    filter === "upcoming"
-      ? "No upcoming events yet."
-      : filter === "past"
-        ? "No past events yet."
-        : "No events found.";
+    filter === "live"
+      ? "No live events right now."
+      : filter === "upcoming"
+        ? "No upcoming events yet."
+        : filter === "past"
+          ? "No past events yet."
+          : "No events found.";
 
   return (
     <section

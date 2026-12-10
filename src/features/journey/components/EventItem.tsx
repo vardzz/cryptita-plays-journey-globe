@@ -1,5 +1,9 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { formatFullDate, formatShortDate } from "../formatters";
+import {
+  formatDateBlock,
+  formatFullDate,
+  formatShortDate,
+} from "../formatters";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { getStatus } from "../selectors";
 import { useJourney } from "../state/journey-context";
@@ -36,6 +40,7 @@ export function EventItem({ event, siblingEvents }: EventItemProps) {
   const status = getStatus(event, today);
   const venue = getVenueById(event.venueId);
   const isOnline = event.format === "online";
+  const dateBlock = formatDateBlock(event.date);
 
   useEffect(() => {
     if (
@@ -89,50 +94,48 @@ export function EventItem({ event, siblingEvents }: EventItemProps) {
         aria-current={selected ? "true" : undefined}
         onClick={handleToggle}
       >
-        <div className="journey-event-btn__top">
-          <div className="journey-event-btn__badges">
-            <StatusBadge status={status} />
-            {isOnline && (
-              <span className="journey-pin-tag">Online, no map pin</span>
-            )}
-          </div>
-          <span className="journey-event-btn__date">
-            {formatShortDate(event.date)}
-          </span>
+        <div className="journey-event-btn__dateblock" aria-hidden="true">
+          <span className="journey-event-btn__month">{dateBlock.month}</span>
+          <span className="journey-event-btn__day">{dateBlock.day}</span>
         </div>
 
-        <div className="journey-event-btn__title">{event.title}</div>
-
-        <div className="journey-event-btn__bottom">
-          <span className="journey-event-btn__meta">
+        <div className="journey-event-btn__body">
+          <div className="journey-event-btn__title">{event.title}</div>
+          <div className="journey-event-btn__meta">
             {event.hostRole} · {event.locationLabel}
-          </span>
-          <span className="journey-event-btn__toggle" aria-hidden="true">
-            <span>Details</span>
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              className="journey-event-btn__chevron"
-            >
-              <path
-                d="M4 6l4 4 4-4"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
+          </div>
+          <div className="journey-event-btn__footer">
+            <div className="journey-event-btn__badges">
+              <StatusBadge status={status} />
+              {isOnline && (
+                <span className="journey-pin-tag">Online, no map pin</span>
+              )}
+              <span className="journey-sr-only">
+                {formatShortDate(event.date)}
+              </span>
+            </div>
+            <span className="journey-event-btn__toggle" aria-hidden="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                className="journey-event-btn__chevron"
+              >
+                <path
+                  d="M4 6l4 4 4-4"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+          </div>
         </div>
       </button>
 
-      <div
-        id={detailsId}
-        className="journey-event-details"
-        hidden={!selected}
-      >
+      <div id={detailsId} className="journey-event-details" hidden={!selected}>
         {event.summary && (
           <p className="journey-event-details__summary">{event.summary}</p>
         )}

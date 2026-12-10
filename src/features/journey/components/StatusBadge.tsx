@@ -4,13 +4,15 @@ interface StatusBadgeProps {
   status: EventStatus;
 }
 
-export function StatusBadge({ status }: StatusBadgeProps) {
-  const isUpcoming = status === "upcoming";
+const LABELS: Record<EventStatus, string> = {
+  live: "Live",
+  upcoming: "Upcoming",
+  past: "Past",
+};
 
+export function StatusBadge({ status }: StatusBadgeProps) {
   return (
-    <span
-      className={`journey-badge ${isUpcoming ? "journey-badge--upcoming" : "journey-badge--past"}`}
-    >
+    <span className={`journey-badge journey-badge--${status}`}>
       <svg
         width="10"
         height="10"
@@ -18,7 +20,19 @@ export function StatusBadge({ status }: StatusBadgeProps) {
         aria-hidden="true"
         className="journey-badge__icon"
       >
-        {isUpcoming ? (
+        {status === "live" ? (
+          <>
+            <circle
+              cx="5"
+              cy="5"
+              r="4.2"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+            <circle cx="5" cy="5" r="2.2" fill="currentColor" />
+          </>
+        ) : status === "upcoming" ? (
           <circle cx="5" cy="5" r="4" fill="currentColor" />
         ) : (
           <circle
@@ -31,7 +45,7 @@ export function StatusBadge({ status }: StatusBadgeProps) {
           />
         )}
       </svg>
-      <span>{isUpcoming ? "Upcoming" : "Past"}</span>
+      <span>{LABELS[status]}</span>
     </span>
   );
 }
