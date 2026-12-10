@@ -64,8 +64,8 @@ function drawRing(
 
 function createEarthTexture(): string {
   if (typeof document === "undefined") return INK_GLOBE_TEXTURE;
-  const width = 4096;
-  const height = 2048;
+  const width = 8192;
+  const height = 4096;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -78,7 +78,7 @@ function createEarthTexture(): string {
 
   // Subtle baked graticule grid (zero GPU overhead)
   ctx.strokeStyle = "rgba(217, 200, 237, 0.08)";
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.5;
   for (let lng = -165; lng <= 180; lng += 15) {
     const x = ((lng + 180) / 360) * width;
     ctx.beginPath();
@@ -96,8 +96,8 @@ function createEarthTexture(): string {
 
   // Crisp 50m landmasses & coastlines
   ctx.fillStyle = "rgba(217, 200, 237, 0.18)";
-  ctx.strokeStyle = "rgba(217, 200, 237, 0.48)";
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(217, 200, 237, 0.5)";
+  ctx.lineWidth = 1.6;
 
   for (const feat of LAND_FEATURES) {
     const geom = feat.geometry;
@@ -180,7 +180,7 @@ export default function GlobeCanvas() {
     if (controls) {
       controls.enablePan = false;
       controls.enableZoom = true;
-      controls.minDistance = 112;
+      controls.minDistance = 103;
       controls.maxDistance = 460;
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
@@ -232,7 +232,7 @@ export default function GlobeCanvas() {
 
     if (globeCommand.type === "zoomIn") {
       globe.pointOfView(
-        { ...current, altitude: Math.max(0.18, current.altitude - 0.35) },
+        { ...current, altitude: Math.max(0.05, current.altitude * 0.55) },
         duration,
       );
     } else if (globeCommand.type === "zoomOut") {
@@ -398,9 +398,9 @@ export default function GlobeCanvas() {
         arcStartLng={(d) => (d as ArcDatum).startLng}
         arcEndLat={(d) => (d as ArcDatum).endLat}
         arcEndLng={(d) => (d as ArcDatum).endLng}
-        arcAltitudeAutoScale={0.5}
+        arcAltitudeAutoScale={0.45}
         arcColor={() => ["rgba(209, 161, 244, 0.65)", "rgba(151, 28, 230, 0.65)"]}
-        arcStroke={0.45}
+        arcStroke={0.16}
         arcDashLength={0.5}
         arcDashGap={0.2}
         arcDashAnimateTime={0}
@@ -410,10 +410,10 @@ export default function GlobeCanvas() {
         htmlLng={(d) => (d as PinDatum).lng}
         htmlAltitude={(d) => {
           const pin = d as PinDatum;
-          if (pin.isSelected) return 0.032;
-          if (pin.status === "live") return 0.026;
-          if (pin.status === "upcoming") return 0.022;
-          return 0.01;
+          if (pin.isSelected) return 0.003;
+          if (pin.status === "live") return 0.0025;
+          if (pin.status === "upcoming") return 0.002;
+          return 0.001;
         }}
         htmlElement={(d) => {
           const pin = d as PinDatum;
