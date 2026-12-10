@@ -35,6 +35,7 @@ export default function GlobeCanvas() {
     selectionSource,
     selectVenue,
     getVenueById,
+    globeCommand,
   } = useJourney();
   const reducedMotion = useReducedMotion();
 
@@ -123,6 +124,29 @@ export default function GlobeCanvas() {
     reducedMotion,
     getVenueById,
   ]);
+
+  // Handle zoomIn / zoomOut / reset camera commands
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globe || !globeReady || !globeCommand) return;
+
+    const current = globe.pointOfView();
+    const duration = reducedMotion ? 0 : 450;
+
+    if (globeCommand.type === "zoomIn") {
+      globe.pointOfView(
+        { ...current, altitude: Math.max(0.9, current.altitude - 0.35) },
+        duration,
+      );
+    } else if (globeCommand.type === "zoomOut") {
+      globe.pointOfView(
+        { ...current, altitude: Math.min(3.2, current.altitude + 0.35) },
+        duration,
+      );
+    } else {
+      globe.pointOfView({ lat: 10, lng: 115, altitude: 1.6 }, duration);
+    }
+  }, [globeCommand, globeReady, reducedMotion]);
 
   // Pause rendering when offscreen or tab is hidden
   useEffect(() => {
@@ -251,6 +275,7 @@ export default function GlobeCanvas() {
         height={size.height}
         backgroundColor="rgba(0,0,0,0)"
         globeImageUrl={INK_GLOBE_TEXTURE}
+        showGraticules={true}
         showAtmosphere={true}
         atmosphereColor="#971ce6"
         atmosphereAltitude={0.16}

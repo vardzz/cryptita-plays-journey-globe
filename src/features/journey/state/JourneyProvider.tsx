@@ -2,6 +2,7 @@ import {
   useCallback,
   useMemo,
   useReducer,
+  useState,
   type ReactNode,
 } from "react";
 import { MOCK_EVENTS, MOCK_GROUPS, MOCK_VENUES } from "../data/mock-journey";
@@ -22,6 +23,7 @@ import type {
 } from "../types";
 import {
   JourneyContext,
+  type GlobeCommand,
   type JourneyContextValue,
   type JourneyViewMode,
   type SelectionSource,
@@ -232,6 +234,15 @@ export function JourneyProvider({
     [forcedListOnly],
   );
 
+  const [globeCommand, setGlobeCommand] = useState<{
+    type: GlobeCommand;
+    seq: number;
+  } | null>(null);
+
+  const triggerGlobeCommand = useCallback((type: GlobeCommand) => {
+    setGlobeCommand((prev) => ({ type, seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
+
   const toggleMotion = useCallback(() => {
     dispatch({ type: "toggleMotion" });
   }, []);
@@ -276,6 +287,8 @@ export function JourneyProvider({
       setFilter,
       setView,
       toggleMotion,
+      globeCommand,
+      triggerGlobeCommand,
       getVenueById,
       getGroupById,
       getVenueEventCount,
@@ -302,6 +315,8 @@ export function JourneyProvider({
       setFilter,
       setView,
       toggleMotion,
+      globeCommand,
+      triggerGlobeCommand,
       getVenueById,
       getGroupById,
       getVenueEventCount,

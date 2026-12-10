@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { useWebGLSupport } from "../hooks/useWebGLSupport";
+import { useJourney } from "../state/journey-context";
 import { MotionToggle } from "./MotionToggle";
 
 const GlobeCanvas = lazy(() => import("./GlobeCanvas"));
@@ -60,6 +61,7 @@ export function GlobeFallbackNote() {
 
 export function JourneyGlobe() {
   const webglSupported = useWebGLSupport();
+  const { triggerGlobeCommand } = useJourney();
   const [globeFailed, setGlobeFailed] = useState(false);
 
   if (!webglSupported || globeFailed) {
@@ -82,13 +84,44 @@ export function JourneyGlobe() {
         role="group"
         aria-label="Interactive globe of events"
       >
+        <div className="journey-brand">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 28 28"
+            fill="none"
+            aria-hidden="true"
+            className="journey-brand__mark"
+          >
+            <path
+              d="M14 2.5L23.5 8v12L14 25.5 4.5 20V8L14 2.5z"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M14 8.5l5 2.9v5.2l-5 2.9-5-2.9v-5.2l5-2.9z"
+              fill="currentColor"
+            />
+          </svg>
+          <span className="journey-brand__text">
+            Cryptita
+            <br />
+            Plays
+          </span>
+        </div>
+
         <div className="journey-globe-intro">
           <p className="chapter-label journey-globe-intro__label">
-            <span aria-hidden="true">/</span>
+            <span className="journey-globe-intro__slash" aria-hidden="true">
+              /
+            </span>
             <span>Field notes &amp; events</span>
           </p>
           <h2 className="journey-globe-intro__title">
-            A world of shared <em>learning.</em>
+            A world of
+            <br />
+            shared <em>learning.</em>
           </h2>
           <p className="journey-globe-intro__subtitle">
             Discover our events, workshops, and community gatherings across the
@@ -96,42 +129,99 @@ export function JourneyGlobe() {
           </p>
         </div>
 
-        <GlobeErrorBoundary onError={() => setGlobeFailed(true)}>
-          <Suspense fallback={<GlobeSkeleton />}>
-            <GlobeCanvas />
-          </Suspense>
-        </GlobeErrorBoundary>
+        <div className="journey-globe-canvas-wrap">
+          <GlobeErrorBoundary onError={() => setGlobeFailed(true)}>
+            <Suspense fallback={<GlobeSkeleton />}>
+              <GlobeCanvas />
+            </Suspense>
+          </GlobeErrorBoundary>
+        </div>
 
         <div className="journey-globe-overlay">
-          <ul className="journey-legend" aria-label="Map legend">
-            <li className="journey-legend__item">
-              <span
-                className="journey-legend__symbol journey-legend__symbol--past"
-                aria-hidden="true"
-              />
-              <span>Past</span>
-            </li>
-            <li className="journey-legend__item">
-              <span
-                className="journey-legend__symbol journey-legend__symbol--live"
-                aria-hidden="true"
-              />
-              <span>Live</span>
-            </li>
-            <li className="journey-legend__item">
-              <span
-                className="journey-legend__symbol journey-legend__symbol--upcoming"
-                aria-hidden="true"
-              />
-              <span>Upcoming</span>
-            </li>
-            <li className="journey-legend__item">
-              <span className="journey-legend__count" aria-hidden="true">
-                3
-              </span>
-              <span>Events at campus</span>
-            </li>
-          </ul>
+          <div className="journey-globe-dock">
+            <div
+              className="journey-zoom-pill"
+              role="group"
+              aria-label="Globe camera controls"
+            >
+              <button
+                type="button"
+                className="journey-zoom-btn"
+                aria-label="Zoom in"
+                onClick={() => triggerGlobeCommand("zoomIn")}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                className="journey-zoom-btn"
+                aria-label="Zoom out"
+                onClick={() => triggerGlobeCommand("zoomOut")}
+              >
+                −
+              </button>
+              <button
+                type="button"
+                className="journey-zoom-btn"
+                aria-label="Reset globe view"
+                onClick={() => triggerGlobeCommand("reset")}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="8"
+                    cy="8"
+                    r="4.5"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                  />
+                  <path
+                    d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <div className="journey-dock-divider" aria-hidden="true" />
+
+            <ul className="journey-legend" aria-label="Map legend">
+              <li className="journey-legend__item">
+                <span
+                  className="journey-legend__symbol journey-legend__symbol--past"
+                  aria-hidden="true"
+                />
+                <span>Past</span>
+              </li>
+              <li className="journey-legend__item">
+                <span
+                  className="journey-legend__symbol journey-legend__symbol--live"
+                  aria-hidden="true"
+                />
+                <span>Live</span>
+              </li>
+              <li className="journey-legend__item">
+                <span
+                  className="journey-legend__symbol journey-legend__symbol--upcoming"
+                  aria-hidden="true"
+                />
+                <span>Upcoming</span>
+              </li>
+              <li className="journey-legend__item">
+                <span className="journey-legend__count" aria-hidden="true">
+                  3
+                </span>
+                <span>Campus count</span>
+              </li>
+            </ul>
+          </div>
 
           <MotionToggle />
         </div>

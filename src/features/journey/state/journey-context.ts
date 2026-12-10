@@ -10,6 +10,7 @@ import type {
 
 export type SelectionSource = "globe" | "list" | "hash";
 export type JourneyViewMode = "split" | "list";
+export type GlobeCommand = "zoomIn" | "zoomOut" | "reset";
 
 export interface JourneyContextValue {
   today: string;
@@ -33,6 +34,8 @@ export interface JourneyContextValue {
   setFilter: (filter: StatusFilterValue) => void;
   setView: (view: JourneyViewMode) => void;
   toggleMotion: () => void;
+  globeCommand: { type: GlobeCommand; seq: number } | null;
+  triggerGlobeCommand: (type: GlobeCommand) => void;
   getVenueById: (venueId: string | null) => JourneyVenue | undefined;
   getGroupById: (groupId: string) => JourneyGroup | undefined;
   getVenueEventCount: (venueId: string | null) => number;
