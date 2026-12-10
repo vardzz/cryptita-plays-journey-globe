@@ -10,6 +10,7 @@ import { useJourney } from "../state/journey-context";
 import { MotionToggle } from "./MotionToggle";
 
 const GlobeCanvas = lazy(() => import("./GlobeCanvas"));
+const StreetMapCanvas = lazy(() => import("./StreetMapCanvas"));
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -61,7 +62,8 @@ export function GlobeFallbackNote() {
 
 export function JourneyGlobe() {
   const webglSupported = useWebGLSupport();
-  const { triggerGlobeCommand, globeZoomedIn } = useJourney();
+  const { triggerGlobeCommand, globeZoomedIn, mapMode, exitStreetView } =
+    useJourney();
   const [globeFailed, setGlobeFailed] = useState(false);
 
   if (!webglSupported || globeFailed) {
@@ -81,7 +83,8 @@ export function JourneyGlobe() {
 
       <div
         className="journey-globe-stage"
-        data-zoomed={globeZoomedIn ? "true" : "false"}
+        data-zoomed={globeZoomedIn || mapMode === "street" ? "true" : "false"}
+        data-map-mode={mapMode}
         role="group"
         aria-label="Interactive globe of events"
       >
@@ -120,13 +123,31 @@ export function JourneyGlobe() {
           </h2>
         </div>
 
-        <div className="journey-globe-canvas-wrap">
+        <div
+          className="journey-globe-canvas-wrap"
+          hidden={mapMode === "street"}
+        >
           <GlobeErrorBoundary onError={() => setGlobeFailed(true)}>
             <Suspense fallback={<GlobeSkeleton />}>
               <GlobeCanvas />
             </Suspense>
           </GlobeErrorBoundary>
         </div>
+
+        {mapMode === "street" && (
+          <div className="journey-street-wrap">
+            <Suspense fallback={<GlobeSkeleton />}>
+              <StreetMapCanvas />
+            </Suspense>
+            <button
+              type="button"
+              className="journey-back-globe-btn"
+              onClick={() => exitStreetView(10, 115, true)}
+            >
+              Back to 3D globe
+            </button>
+          </div>
+        )}
 
         <div className="journey-globe-overlay">
           <div className="journey-globe-dock">

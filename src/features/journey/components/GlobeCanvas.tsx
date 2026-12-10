@@ -133,12 +133,17 @@ export default function GlobeCanvas() {
     getVenueById,
     globeCommand,
     setGlobeZoomedIn,
+    mapMode,
+    globeReturnTarget,
+    enterStreetView,
   } = useJourney();
   const reducedMotion = useReducedMotion();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const hasInteractedRef = useRef(false);
+  const lastCommandSeqRef = useRef(0);
+  const lastReturnSeqRef = useRef(0);
   const [size, setSize] = useState<{ width: number; height: number }>({
     width: 480,
     height: 420,
@@ -222,19 +227,23 @@ export default function GlobeCanvas() {
     getVenueById,
   ]);
 
-  // Handle zoomIn / zoomOut / reset camera commands
+  // Handle zoomIn / zoomOut / reset camera commands while in 3D globe mode
   useEffect(() => {
     const globe = globeRef.current;
-    if (!globe || !globeReady || !globeCommand) return;
+    if (!globe || !globeReady || !globeCommand || mapMode !== "globe") return;
+    if (globeCommand.seq === lastCommandSeqRef.current) return;
+    lastCommandSeqRef.current = globeCommand.seq;
 
     const current = globe.pointOfView();
     const duration = reducedMotion ? 0 : 450;
 
     if (globeCommand.type === "zoomIn") {
-      globe.pointOfView(
-        { ...current, altitude: Math.max(0.05, current.altitude * 0.55) },
-        duration,
-      );
+      const nextAlt = Math.max(0.05, current.altitude * 0.55);
+      if (nextAlt < 0.25) {
+        enterStreetView(current.lat, current.lng);
+      } else {
+        globe.pointOfView({ ...current, altitude: nextAlt }, duration);
+      }
     } else if (globeCommand.type === "zoomOut") {
       globe.pointOfView(
         { ...current, altitude: Math.min(3.2, current.altitude + 0.35) },
@@ -243,9 +252,28 @@ export default function GlobeCanvas() {
     } else {
       globe.pointOfView({ lat: 10, lng: 115, altitude: 1.6 }, duration);
     }
-  }, [globeCommand, globeReady, reducedMotion]);
+  }, [globeCommand, globeReady, reducedMotion, mapMode, enterStreetView]);
 
-  // Pause rendering when offscreen or tab is hidden
+  // Apply camera position when returning from 2D Street View back to 3D Globe
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globe || !globeReady || !globeReturnTarget || mapMode !== "globe") {
+      return;
+    }
+    if (globeReturnTarget.seq === lastReturnSeqRef.current) return;
+    lastReturnSeqRef.current = globeReturnTarget.seq;
+
+    globe.pointOfView(
+      {
+        lat: globeReturnTarget.lat,
+        lng: globeReturnTarget.lng,
+        altitude: globeReturnTarget.altitude,
+      },
+      reducedMotion ? 0 : 450,
+    );
+  }, [globeReturnTarget, globeReady, mapMode, reducedMotion]);
+
+  // Pause rendering when offscreen, tab is hidden, or 2D Street View is active
   useEffect(() => {
     const el = containerRef.current;
     const globe = globeRef.current;
@@ -254,12 +282,14 @@ export default function GlobeCanvas() {
     let isVisible = true;
     const syncAnimation = () => {
       const hidden = typeof document !== "undefined" && document.hidden;
-      if (isVisible && !hidden) {
+      if (isVisible && !hidden && mapMode === "globe") {
         globe.resumeAnimation();
       } else {
         globe.pauseAnimation();
       }
     };
+
+    syncAnimation();
 
     const observer =
       typeof IntersectionObserver !== "undefined"
@@ -279,7 +309,7 @@ export default function GlobeCanvas() {
       observer?.disconnect();
       document.removeEventListener("visibilitychange", syncAnimation);
     };
-  }, [globeReady]);
+  }, [globeReady, mapMode]);
 
   // Dispose WebGL resources on unmount
   useEffect(() => {
@@ -482,7 +512,13 @@ export default function GlobeCanvas() {
         ringPropagationSpeed={1.4}
         ringRepeatPeriod={2400}
         rendererConfig={{ antialias: true, powerPreference: "default" }}
-        onZoom={(pov) => setGlobeZoomedIn(pov.altitude < 1.35)}
+        onZoom={(pov) => {
+          if (mapMode !== "globe") return;
+          setGlobeZoomedIn(pov.altitude < 1.35);
+          if (pov.altitude < 0.25) {
+            enterStreetView(pov.lat, pov.lng);
+          }
+        }}
         onGlobeReady={() => setGlobeReady(true)}
       />
     </div>
