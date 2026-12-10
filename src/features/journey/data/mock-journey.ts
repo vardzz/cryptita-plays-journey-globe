@@ -1,0 +1,182 @@
+import type { JourneyEvent, JourneyGroup, JourneyVenue } from "../types";
+
+export const MOCK_GROUPS: JourneyGroup[] = [
+  {
+    id: "uplb",
+    name: "University of the Philippines Los Baños",
+    shortName: "UPLB",
+    kind: "university",
+  },
+  {
+    id: "dlsu",
+    name: "De La Salle University",
+    shortName: "DLSU",
+    kind: "university",
+  },
+  {
+    id: "nus",
+    name: "National University of Singapore",
+    shortName: "NUS",
+    kind: "university",
+  },
+  {
+    id: "cebu-web3",
+    name: "Cebu Web3 Learners",
+    kind: "community",
+  },
+  {
+    id: "cryptita-online",
+    name: "Cryptita Online",
+    kind: "online",
+  },
+];
+
+export const MOCK_VENUES: JourneyVenue[] = [
+  {
+    id: "uplb-main",
+    name: "UPLB Main Campus",
+    city: "Los Baños",
+    country: "Philippines",
+    lat: 14.1653,
+    lng: 121.2411,
+  },
+  {
+    id: "dlsu-manila",
+    name: "DLSU Manila",
+    city: "Manila",
+    country: "Philippines",
+    lat: 14.5648,
+    lng: 120.9932,
+  },
+  {
+    id: "nus-kent-ridge",
+    name: "NUS Kent Ridge",
+    city: "Singapore",
+    country: "Singapore",
+    lat: 1.2966,
+    lng: 103.7764,
+  },
+  {
+    id: "cebu-it-park",
+    name: "Cebu IT Park",
+    city: "Cebu City",
+    country: "Philippines",
+    lat: 10.327,
+    lng: 123.906,
+  },
+];
+
+export const MOCK_EVENTS: JourneyEvent[] = [
+  {
+    id: "uplb-workshop-recap",
+    title: "Workshop recap",
+    groupId: "uplb",
+    format: "in-person",
+    venueId: "uplb-main",
+    date: "2026-09-18",
+    hostRole: "Speaker",
+    locationLabel: "Los Baños, Laguna, Philippines",
+    sourceUrl: "https://example.com/events/uplb-workshop-recap",
+    summary:
+      "Introductory session on open learning workflows and campus collaboration.",
+    isMock: true,
+  },
+  {
+    id: "uplb-orientation-talk",
+    title: "Orientation talk",
+    groupId: "uplb",
+    format: "in-person",
+    venueId: "uplb-main",
+    date: "2026-11-05",
+    hostRole: "Organizer",
+    locationLabel: "Los Baños, Laguna, Philippines",
+    sourceUrl: "https://example.com/events/uplb-orientation-talk",
+    summary:
+      "Student organization onboarding and community project showcase at UPLB.",
+    isMock: true,
+  },
+  {
+    id: "uplb-hands-on-session",
+    title: "Hands-on session",
+    groupId: "uplb",
+    format: "in-person",
+    venueId: "uplb-main",
+    date: "2027-01-22",
+    hostRole: "Facilitator",
+    locationLabel: "Los Baños, Laguna, Philippines",
+    sourceUrl: "https://example.com/events/uplb-hands-on-session",
+    summary:
+      "Guided build lab exploring decentralized tools and accessible interfaces.",
+    isMock: true,
+  },
+  {
+    id: "dlsu-panel",
+    title: "Panel",
+    groupId: "dlsu",
+    format: "in-person",
+    venueId: "dlsu-manila",
+    date: "2026-10-14",
+    hostRole: "Speaker",
+    locationLabel: "Manila, Philippines",
+    sourceUrl: "https://example.com/events/dlsu-panel",
+    summary:
+      "Panel conversation with student builders on sustaining campus learning circles.",
+    isMock: true,
+  },
+  {
+    id: "nus-partner-symposium",
+    title: "Partner symposium",
+    groupId: "nus",
+    format: "in-person",
+    venueId: "nus-kent-ridge",
+    date: "2027-02-12",
+    hostRole: "Partner",
+    locationLabel: "Kent Ridge, Singapore",
+    sourceUrl: "https://example.com/events/nus-partner-symposium",
+    summary:
+      "Cross-campus partner exchange on open research and peer mentorship.",
+    isMock: true,
+  },
+  {
+    id: "cebu-community-meetup",
+    title: "Community meetup",
+    groupId: "cebu-web3",
+    format: "in-person",
+    venueId: "cebu-it-park",
+    date: "2026-08-29",
+    hostRole: "Mentor",
+    locationLabel: "Cebu City, Philippines",
+    sourceUrl: "https://example.com/events/cebu-community-meetup",
+    summary:
+      "Evening mentorship clinic and lightning demos with local learners.",
+    isMock: true,
+  },
+  {
+    id: "online-webinar",
+    title: "Webinar",
+    groupId: "cryptita-online",
+    format: "online",
+    venueId: null,
+    date: "2026-12-18",
+    hostRole: "Speaker",
+    locationLabel: "Online (Zoom)",
+    sourceUrl: "https://example.com/events/online-webinar",
+    summary:
+      "Open online walkthrough for remote participants across campuses.",
+    isMock: true,
+  },
+  {
+    id: "online-study-circle",
+    title: "Study circle",
+    groupId: "cryptita-online",
+    format: "online",
+    venueId: null,
+    date: "2026-10-02",
+    hostRole: "Facilitator",
+    locationLabel: "Online (Discord)",
+    sourceUrl: "https://example.com/events/online-study-circle",
+    summary:
+      "Async-friendly study circle reviewing community notes and exercises.",
+    isMock: true,
+  },
+];
