@@ -5,10 +5,12 @@ import type { Topology, GeometryCollection } from "topojson-specification";
 import countriesAtlas from "world-atlas/countries-110m.json";
 import { formatShortDate } from "../formatters";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import { pinStatus } from "../selectors";
 import { useJourney } from "../state/journey-context";
-import type { JourneyPin } from "../types";
+import type { EventStatus, JourneyPin } from "../types";
 
 interface PinDatum extends JourneyPin {
+  status: EventStatus;
   isSelected: boolean;
   venueName: string;
   ariaLabel: string;
@@ -160,6 +162,7 @@ export default function GlobeCanvas() {
 
   // Dispose WebGL resources on unmount
   useEffect(() => {
+    if (!globeReady) return;
     const globe = globeRef.current;
     return () => {
       if (!globe) return;
@@ -182,29 +185,39 @@ export default function GlobeCanvas() {
   );
 
   const pinData = useMemo<PinDatum[]>(() => {
+    const statusOrder: Record<EventStatus, number> = {
+      past: 0,
+      upcoming: 1,
+      live: 2,
+    };
+
     const items = pins.map((pin) => {
+      const status = pinStatus(pin);
       const venue = getVenueById(pin.venueId);
       const venueName = venue?.name ?? pin.venueId;
       const defaultEvent = eventById.get(pin.eventIds[0]);
       const dateText = defaultEvent ? formatShortDate(defaultEvent.date) : "";
       const eventWord = pin.count === 1 ? "event" : "events";
+      const statusLabel =
+        status === "live" ? "live" : status === "upcoming" ? "next" : "latest";
       const ariaLabel = dateText
-        ? `${venueName}, ${pin.count} ${eventWord}, ${pin.hasUpcoming ? "next" : "latest"}: ${dateText}`
+        ? `${venueName}, ${pin.count} ${eventWord}, ${statusLabel}: ${dateText}`
         : `${venueName}, ${pin.count} ${eventWord}`;
 
       return {
         ...pin,
+        status,
         isSelected: pin.venueId === selectedVenueId,
         venueName,
         ariaLabel,
       };
     });
 
-    // Render past pins first, then upcoming, then selected on top so nearby pins remain clickable
+    // Render past pins first, then upcoming, then live, then selected on top
     items.sort(
       (a, b) =>
         Number(a.isSelected) - Number(b.isSelected) ||
-        Number(a.hasUpcoming) - Number(b.hasUpcoming),
+        statusOrder[a.status] - statusOrder[b.status],
     );
     return items;
   }, [pins, selectedVenueId, getVenueById, eventById]);
@@ -249,20 +262,20 @@ export default function GlobeCanvas() {
         htmlElementsData={pinData}
         htmlLat={(d) => (d as PinDatum).lat}
         htmlLng={(d) => (d as PinDatum).lng}
-        htmlAltitude={(d) =>
-          (d as PinDatum).isSelected
-            ? 0.03
-            : (d as PinDatum).hasUpcoming
-              ? 0.022
-              : 0.01
-        }
+        htmlAltitude={(d) => {
+          const pin = d as PinDatum;
+          if (pin.isSelected) return 0.032;
+          if (pin.status === "live") return 0.026;
+          if (pin.status === "upcoming") return 0.022;
+          return 0.01;
+        }}
         htmlElement={(d) => {
           const pin = d as PinDatum;
           const btn = document.createElement("button");
           btn.type = "button";
           btn.tabIndex = -1;
           btn.className = "journey-pin";
-          btn.dataset.status = pin.hasUpcoming ? "upcoming" : "past";
+          btn.dataset.status = pin.status;
           btn.dataset.selected = pin.isSelected ? "true" : "false";
           btn.setAttribute("aria-label", pin.ariaLabel);
           btn.title = pin.ariaLabel;

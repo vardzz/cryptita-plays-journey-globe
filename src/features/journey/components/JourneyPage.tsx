@@ -20,41 +20,47 @@ function JourneyShell() {
       data-motion={reducedMotion ? "reduced" : "normal"}
       data-view={view}
     >
-      <section className="journey-hero" aria-labelledby="journey-page-title">
-        <div className="container">
-          <p className="chapter-label journey-hero__label">
-            <span className="journey-hero__dot" aria-hidden="true" />
-            <span>Learning Journey</span>
-          </p>
-
-          <h1 id="journey-page-title" className="journey-hero__title">
-            Where Cryptita Plays has been, and{" "}
-            <em>where it&apos;s going next</em>
-          </h1>
-
-          <p className="journey-hero__subtitle">
-            A globe and a list of the universities and communities we&apos;ve
-            learned with. Pick a pin or pick an event.
-          </p>
-
-          <div className="journey-controls">
-            <StatusFilter />
-            <ViewToggle />
-          </div>
-        </div>
-      </section>
-
       <div
-        className={`container journey-main ${
-          view === "split" ? "journey-main--split" : "journey-main--list"
+        className={`journey-layout ${
+          view === "split" ? "journey-layout--split" : "journey-layout--list"
         }`}
       >
-        {view === "split" && <JourneyGlobe />}
-        <EventList />
-      </div>
+        <aside
+          className="journey-sidebar"
+          aria-labelledby="journey-page-title"
+        >
+          <header className="journey-sidebar__header">
+            <div className="journey-sidebar__top">
+              <div>
+                <h1 id="journey-page-title" className="journey-sidebar__title">
+                  Events
+                </h1>
+                <p className="journey-sidebar__subtitle">
+                  Explore the Cryptita community
+                </p>
+              </div>
+              <ViewToggle />
+            </div>
 
-      <div className="container journey-sample-note">
-        <p>Sample data for design review. Not real event records.</p>
+            <div className="journey-sidebar__filters">
+              <StatusFilter />
+            </div>
+          </header>
+
+          <div className="journey-sidebar__body">
+            <EventList />
+          </div>
+
+          <footer className="journey-sample-note">
+            <p>Sample data for design review. Not real event records.</p>
+          </footer>
+        </aside>
+
+        {view === "split" && (
+          <div className="journey-globe-pane">
+            <JourneyGlobe />
+          </div>
+        )}
       </div>
 
       <LiveRegion />

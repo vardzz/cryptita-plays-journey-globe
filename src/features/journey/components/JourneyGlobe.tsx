@@ -82,6 +82,20 @@ export function JourneyGlobe() {
         role="group"
         aria-label="Interactive globe of events"
       >
+        <div className="journey-globe-intro">
+          <p className="chapter-label journey-globe-intro__label">
+            <span aria-hidden="true">/</span>
+            <span>Field notes &amp; events</span>
+          </p>
+          <h2 className="journey-globe-intro__title">
+            A world of shared <em>learning.</em>
+          </h2>
+          <p className="journey-globe-intro__subtitle">
+            Discover our events, workshops, and community gatherings across the
+            globe.
+          </p>
+        </div>
+
         <GlobeErrorBoundary onError={() => setGlobeFailed(true)}>
           <Suspense fallback={<GlobeSkeleton />}>
             <GlobeCanvas />
@@ -92,23 +106,30 @@ export function JourneyGlobe() {
           <ul className="journey-legend" aria-label="Map legend">
             <li className="journey-legend__item">
               <span
-                className="journey-legend__symbol journey-legend__symbol--upcoming"
-                aria-hidden="true"
-              />
-              <span>Upcoming</span>
-            </li>
-            <li className="journey-legend__item">
-              <span
                 className="journey-legend__symbol journey-legend__symbol--past"
                 aria-hidden="true"
               />
               <span>Past</span>
             </li>
             <li className="journey-legend__item">
+              <span
+                className="journey-legend__symbol journey-legend__symbol--live"
+                aria-hidden="true"
+              />
+              <span>Live</span>
+            </li>
+            <li className="journey-legend__item">
+              <span
+                className="journey-legend__symbol journey-legend__symbol--upcoming"
+                aria-hidden="true"
+              />
+              <span>Upcoming</span>
+            </li>
+            <li className="journey-legend__item">
               <span className="journey-legend__count" aria-hidden="true">
                 3
               </span>
-              <span>Events at one campus</span>
+              <span>Events at campus</span>
             </li>
           </ul>
 
