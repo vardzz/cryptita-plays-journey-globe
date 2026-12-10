@@ -26,7 +26,6 @@ import {
   type GlobeCommand,
   type JourneyContextValue,
   type JourneyViewMode,
-  type MapMode,
   type SelectionSource,
 } from "./journey-context";
 
@@ -240,36 +239,6 @@ export function JourneyProvider({
     seq: number;
   } | null>(null);
   const [globeZoomedIn, setGlobeZoomedIn] = useState(false);
-  const [mapMode, setMapMode] = useState<MapMode>("globe");
-  const [streetCenter, setStreetCenter] = useState<{ lat: number; lng: number }>(
-    { lat: 14.1653, lng: 121.2411 },
-  );
-  const [globeReturnTarget, setGlobeReturnTarget] = useState<{
-    lat: number;
-    lng: number;
-    altitude: number;
-    seq: number;
-  } | null>(null);
-
-  const enterStreetView = useCallback((lat: number, lng: number) => {
-    setStreetCenter({ lat, lng });
-    setGlobeZoomedIn(true);
-    setMapMode("street");
-  }, []);
-
-  const exitStreetView = useCallback(
-    (lat: number, lng: number, reset = false) => {
-      setMapMode("globe");
-      setGlobeZoomedIn(!reset);
-      setGlobeReturnTarget((prev) => ({
-        lat: reset ? 10 : lat,
-        lng: reset ? 115 : lng,
-        altitude: reset ? 1.6 : 0.45,
-        seq: (prev?.seq ?? 0) + 1,
-      }));
-    },
-    [],
-  );
 
   const triggerGlobeCommand = useCallback((type: GlobeCommand) => {
     setGlobeCommand((prev) => ({ type, seq: (prev?.seq ?? 0) + 1 }));
@@ -323,11 +292,6 @@ export function JourneyProvider({
       triggerGlobeCommand,
       globeZoomedIn,
       setGlobeZoomedIn,
-      mapMode,
-      streetCenter,
-      globeReturnTarget,
-      enterStreetView,
-      exitStreetView,
       getVenueById,
       getGroupById,
       getVenueEventCount,
@@ -358,11 +322,6 @@ export function JourneyProvider({
       triggerGlobeCommand,
       globeZoomedIn,
       setGlobeZoomedIn,
-      mapMode,
-      streetCenter,
-      globeReturnTarget,
-      enterStreetView,
-      exitStreetView,
       getVenueById,
       getGroupById,
       getVenueEventCount,
