@@ -11,6 +11,7 @@ import type {
 export type SelectionSource = "globe" | "list" | "hash";
 export type JourneyViewMode = "split" | "list";
 export type GlobeCommand = "zoomIn" | "zoomOut" | "reset";
+export type MapMode = "globe" | "street";
 
 export interface JourneyContextValue {
   today: string;
@@ -38,6 +39,16 @@ export interface JourneyContextValue {
   triggerGlobeCommand: (type: GlobeCommand) => void;
   globeZoomedIn: boolean;
   setGlobeZoomedIn: (zoomed: boolean) => void;
+  mapMode: MapMode;
+  streetCenter: { lat: number; lng: number };
+  globeReturnTarget: {
+    lat: number;
+    lng: number;
+    altitude: number;
+    seq: number;
+  } | null;
+  enterStreetView: (lat: number, lng: number) => void;
+  exitStreetView: (lat: number, lng: number, reset?: boolean) => void;
   getVenueById: (venueId: string | null) => JourneyVenue | undefined;
   getGroupById: (groupId: string) => JourneyGroup | undefined;
   getVenueEventCount: (venueId: string | null) => number;
