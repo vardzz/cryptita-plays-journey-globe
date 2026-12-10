@@ -24,7 +24,7 @@ Do this before writing feature code. Inspect the repo and replace each `TODO`.
 - Typecheck command: `npm run typecheck`
 - Lint command: `npm run lint`
 - Unit test command: `npm test` (Vitest 5.1.2)
-- E2E test command: `TODO` (Playwright to be added in Phase 5)
+- E2E test command: `npm run test:e2e` (Playwright + `@axe-core/playwright`)
 - Where fonts are loaded (Poppins): `index.html` (Google Fonts `<link>` for `Poppins`)
 - Global stylesheet path: `src/index.css`
 - Deploy and preview process: Local preview via `npm run preview` (hosted preview TBD)
