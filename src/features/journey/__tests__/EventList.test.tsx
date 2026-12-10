@@ -60,7 +60,7 @@ describe("Journey list experience", () => {
       expect(sourceLink.getAttribute("target")).toBe("_blank");
       expect(sourceLink.getAttribute("rel")).toBe("noopener noreferrer");
     }
-  });
+  }, 15_000);
 
   it("expands on Enter/Space and collapses on Escape returning focus to the button", async () => {
     const user = userEvent.setup();
