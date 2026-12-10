@@ -108,8 +108,8 @@ test.describe("WD3 Journey Globe", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/journey${BASE_QUERY}`);
 
-    const main = page.locator("main.journey-page");
-    await expect(main).toHaveAttribute("data-motion", "reduced");
+    const root = page.locator(".journey-page");
+    await expect(root).toHaveAttribute("data-motion", "reduced");
   });
 
   test("supports full keyboard navigation without traps", async ({ page }) => {
