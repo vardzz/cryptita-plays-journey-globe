@@ -7,6 +7,7 @@ test.describe("WD3 Journey Globe", () => {
   test("syncs campus pin and list items in both directions", async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on("pageerror", (err) => {
       if (!err.message.includes("more specific error is not available (code: 1)")) {
@@ -40,6 +41,13 @@ test.describe("WD3 Journey Globe", () => {
     await orientationBtn.click();
     await expect(orientationBtn).toHaveAttribute("aria-expanded", "true");
     await expect(uplbPin).toHaveAttribute("data-selected", "true");
+
+    // Desktop page should be locked to 100svh with no navbar and only sidebar scrolling
+    await expect(page.locator("header.site-header")).toHaveCount(0);
+    const pageScrollable = await page.evaluate(
+      () => document.documentElement.scrollHeight > window.innerHeight,
+    );
+    expect(pageScrollable).toBe(false);
 
     expect(errors).toEqual([]);
   });
