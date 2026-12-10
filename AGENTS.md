@@ -23,7 +23,7 @@ Do this before writing feature code. Inspect the repo and replace each `TODO`.
 - Build command: `npm run build`
 - Typecheck command: `npm run typecheck`
 - Lint command: `npm run lint`
-- Unit test command: `TODO` (Vitest to be added in Phase 1)
+- Unit test command: `npm test` (Vitest 5.1.2)
 - E2E test command: `TODO` (Playwright to be added in Phase 5)
 - Where fonts are loaded (Poppins): `index.html` (Google Fonts `<link>` for `Poppins`)
 - Global stylesheet path: `src/index.css`
