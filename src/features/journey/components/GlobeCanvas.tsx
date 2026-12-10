@@ -23,7 +23,7 @@ const LAND_FEATURES = (() => {
 })();
 
 const INK_GLOBE_TEXTURE =
-  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="%2317131d"/></svg>';
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQF5YFAACMAEgXZE5VAAAAAElFTkSuQmCC";
 
 export default function GlobeCanvas() {
   const {
@@ -88,7 +88,7 @@ export default function GlobeCanvas() {
       controls.autoRotate = !reducedMotion && !hasInteractedRef.current;
     }
 
-    globe.pointOfView({ lat: 10, lng: 115, altitude: 2.0 }, 0);
+    globe.pointOfView({ lat: 10, lng: 115, altitude: 1.6 }, 0);
   }, [globeReady, reducedMotion]);
 
   // Keep autoRotate synced with reducedMotion live
@@ -182,7 +182,7 @@ export default function GlobeCanvas() {
   );
 
   const pinData = useMemo<PinDatum[]>(() => {
-    return pins.map((pin) => {
+    const items = pins.map((pin) => {
       const venue = getVenueById(pin.venueId);
       const venueName = venue?.name ?? pin.venueId;
       const defaultEvent = eventById.get(pin.eventIds[0]);
@@ -199,6 +199,14 @@ export default function GlobeCanvas() {
         ariaLabel,
       };
     });
+
+    // Render past pins first, then upcoming, then selected on top so nearby pins remain clickable
+    items.sort(
+      (a, b) =>
+        Number(a.isSelected) - Number(b.isSelected) ||
+        Number(a.hasUpcoming) - Number(b.hasUpcoming),
+    );
+    return items;
   }, [pins, selectedVenueId, getVenueById, eventById]);
 
   const ringsData = useMemo(() => {
@@ -241,7 +249,13 @@ export default function GlobeCanvas() {
         htmlElementsData={pinData}
         htmlLat={(d) => (d as PinDatum).lat}
         htmlLng={(d) => (d as PinDatum).lng}
-        htmlAltitude={0.015}
+        htmlAltitude={(d) =>
+          (d as PinDatum).isSelected
+            ? 0.03
+            : (d as PinDatum).hasUpcoming
+              ? 0.022
+              : 0.01
+        }
         htmlElement={(d) => {
           const pin = d as PinDatum;
           const btn = document.createElement("button");
@@ -264,6 +278,10 @@ export default function GlobeCanvas() {
             count.textContent = String(pin.count);
             btn.appendChild(count);
           }
+
+          btn.addEventListener("pointerdown", (e) => {
+            e.stopPropagation();
+          });
 
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
