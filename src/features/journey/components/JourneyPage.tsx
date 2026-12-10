@@ -3,6 +3,7 @@ import { useReducedMotion } from "../hooks/useReducedMotion";
 import { useJourney } from "../state/journey-context";
 import { JourneyProvider } from "../state/JourneyProvider";
 import { EventList } from "./EventList";
+import { JourneyGlobe } from "./JourneyGlobe";
 import { LiveRegion } from "./LiveRegion";
 import { StatusFilter } from "./StatusFilter";
 import { ViewToggle } from "./ViewToggle";
@@ -43,7 +44,12 @@ function JourneyShell() {
         </div>
       </section>
 
-      <div className="container journey-main journey-main--list">
+      <div
+        className={`container journey-main ${
+          view === "split" ? "journey-main--split" : "journey-main--list"
+        }`}
+      >
+        {view === "split" && <JourneyGlobe />}
         <EventList />
       </div>
 
