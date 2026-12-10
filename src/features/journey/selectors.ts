@@ -141,13 +141,22 @@ export function getManilaToday(search?: string): string {
 }
 
 /**
- * Derives event status against the given YYYY-MM-DD reference date.
- * Events happening today or spanning today count as upcoming.
+ * Derives event status against the given YYYY-MM-DD reference date:
+ * - "live": happening today or multi-day spanning today
+ * - "upcoming": starts after today
+ * - "past": ended before today
  */
 export function getStatus(event: JourneyEvent, today: string): EventStatus {
   const last = event.endDate ?? event.date;
-  return last >= today ? "upcoming" : "past";
+  if (event.date <= today && last >= today) return "live";
+  return event.date > today ? "upcoming" : "past";
 }
+
+const STATUS_RANK: Record<EventStatus, number> = {
+  live: 0,
+  upcoming: 1,
+  past: 2,
+};
 
 function compareEventsForList(
   a: JourneyEvent,
@@ -158,15 +167,15 @@ function compareEventsForList(
   const statusB = getStatus(b, today);
 
   if (statusA !== statusB) {
-    return statusA === "upcoming" ? -1 : 1;
+    return STATUS_RANK[statusA] - STATUS_RANK[statusB];
   }
 
-  if (statusA === "upcoming") {
-    const dateDiff = a.date.localeCompare(b.date);
+  if (statusA === "past") {
+    const dateDiff = b.date.localeCompare(a.date);
     return dateDiff !== 0 ? dateDiff : a.title.localeCompare(b.title);
   }
 
-  const dateDiff = b.date.localeCompare(a.date);
+  const dateDiff = a.date.localeCompare(b.date);
   return dateDiff !== 0 ? dateDiff : a.title.localeCompare(b.title);
 }
 
@@ -207,16 +216,20 @@ export function groupEvents(
     const sorted = [...groupItems].sort((a, b) =>
       compareEventsForList(a, b, today),
     );
+    let liveCount = 0;
     let upcomingCount = 0;
     let pastCount = 0;
     for (const item of sorted) {
-      if (getStatus(item, today) === "upcoming") upcomingCount += 1;
+      const s = getStatus(item, today);
+      if (s === "live") liveCount += 1;
+      else if (s === "upcoming") upcomingCount += 1;
       else pastCount += 1;
     }
 
     sections.push({
       group,
       events: sorted,
+      liveCount,
       upcomingCount,
       pastCount,
     });
@@ -227,9 +240,9 @@ export function groupEvents(
     const bOnline = b.group.kind === "online";
     if (aOnline !== bOnline) return aOnline ? 1 : -1;
 
-    const aHasUpcoming = a.upcomingCount > 0;
-    const bHasUpcoming = b.upcomingCount > 0;
-    if (aHasUpcoming !== bHasUpcoming) return aHasUpcoming ? -1 : 1;
+    const aActive = a.liveCount + a.upcomingCount > 0;
+    const bActive = b.liveCount + b.upcomingCount > 0;
+    if (aActive !== bActive) return aActive ? -1 : 1;
 
     return a.group.name.localeCompare(b.group.name);
   });
@@ -278,6 +291,7 @@ export function buildPins(
     const sorted = [...venueEvents].sort((a, b) =>
       compareEventsForList(a, b, today),
     );
+    const hasLive = sorted.some((e) => getStatus(e, today) === "live");
     const hasUpcoming = sorted.some((e) => getStatus(e, today) === "upcoming");
 
     pins.push({
@@ -285,6 +299,7 @@ export function buildPins(
       lat: venue.lat,
       lng: venue.lng,
       count: sorted.length,
+      hasLive,
       hasUpcoming,
       eventIds: sorted.map((e) => e.id),
     });
@@ -293,7 +308,10 @@ export function buildPins(
   return pins;
 }
 
-export function pinStatus(pin: Pick<JourneyPin, "hasUpcoming">): EventStatus {
+export function pinStatus(
+  pin: Pick<JourneyPin, "hasLive" | "hasUpcoming">,
+): EventStatus {
+  if (pin.hasLive) return "live";
   return pin.hasUpcoming ? "upcoming" : "past";
 }
 

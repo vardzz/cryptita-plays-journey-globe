@@ -27,6 +27,25 @@ const spokenDateFormatter = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
+const monthFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  month: "short",
+});
+
+const dayFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  day: "2-digit",
+});
+
+/** Formats YYYY-MM-DD as { month: "JAN", day: "22" } for compact sidebar date blocks. */
+export function formatDateBlock(isoDate: string): { month: string; day: string } {
+  const date = parseIsoDateUtc(isoDate);
+  return {
+    month: monthFormatter.format(date).toUpperCase(),
+    day: dayFormatter.format(date),
+  };
+}
+
 /** Formats YYYY-MM-DD as "Jan 22, 2027". */
 export function formatShortDate(isoDate: string): string {
   return shortDateFormatter.format(parseIsoDateUtc(isoDate));

@@ -9,9 +9,9 @@ export type HostRole =
 
 export type EventFormat = "in-person" | "online";
 
-export type EventStatus = "upcoming" | "past";
+export type EventStatus = "live" | "upcoming" | "past";
 
-export type StatusFilterValue = "all" | "upcoming" | "past";
+export type StatusFilterValue = "all" | "live" | "upcoming" | "past";
 
 export interface JourneyGroup {
   id: string;
@@ -49,6 +49,7 @@ export interface JourneyPin {
   lat: number;
   lng: number;
   count: number;
+  hasLive: boolean;
   hasUpcoming: boolean;
   eventIds: string[];
 }
@@ -56,6 +57,7 @@ export interface JourneyPin {
 export interface GroupedEvents {
   group: JourneyGroup;
   events: JourneyEvent[];
+  liveCount: number;
   upcomingCount: number;
   pastCount: number;
 }

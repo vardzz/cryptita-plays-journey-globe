@@ -152,6 +152,20 @@ export const MOCK_EVENTS: JourneyEvent[] = [
     isMock: true,
   },
   {
+    id: "cebu-builders-live",
+    title: "Community builders meetup",
+    groupId: "cebu-web3",
+    format: "in-person",
+    venueId: "cebu-it-park",
+    date: "2026-12-10",
+    hostRole: "Organizer",
+    locationLabel: "Cebu City, Philippines",
+    sourceUrl: "https://example.com/events/cebu-builders-live",
+    summary:
+      "Live campus-and-community build session happening today in Cebu.",
+    isMock: true,
+  },
+  {
     id: "online-webinar",
     title: "Webinar",
     groupId: "cryptita-online",
