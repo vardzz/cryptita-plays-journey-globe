@@ -16,18 +16,18 @@ Build an interactive 3D globe plus a synchronized text list showing Cryptita Pla
 
 Do this before writing feature code. Inspect the repo and replace each `TODO`.
 
-- Framework and version: `TODO`
-- Router and how pages are registered: `TODO`
-- Package manager (lockfile): `TODO`
-- Dev command: `TODO`
-- Build command: `TODO`
-- Typecheck command: `TODO`
-- Lint command: `TODO`
-- Unit test command: `TODO`
-- E2E test command: `TODO`
-- Where fonts are loaded (Poppins): `TODO`
-- Global stylesheet path: `TODO` (expected `src/index.css`)
-- Deploy and preview process: `TODO`
+- Framework and version: React 19.3.1 + TypeScript 5.8.3 + Vite 7.3.8 + Tailwind CSS 4.3.5 (`@tailwindcss/vite`)
+- Router and how pages are registered: `react-router-dom` 7.18.7 (`BrowserRouter` + `<Routes>` / `<Route>` in `src/App.tsx`)
+- Package manager (lockfile): `npm` (`package-lock.json`)
+- Dev command: `npm run dev`
+- Build command: `npm run build`
+- Typecheck command: `npm run typecheck`
+- Lint command: `npm run lint`
+- Unit test command: `TODO` (Vitest to be added in Phase 1)
+- E2E test command: `TODO` (Playwright to be added in Phase 5)
+- Where fonts are loaded (Poppins): `index.html` (Google Fonts `<link>` for `Poppins`)
+- Global stylesheet path: `src/index.css`
+- Deploy and preview process: Local preview via `npm run preview` (hosted preview TBD)
 
 Do not assume Next.js. Do not assume commands. Read `package.json` and the config files.
 
