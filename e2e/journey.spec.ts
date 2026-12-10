@@ -1,0 +1,169 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+const BASE_QUERY = "?today=2026-12-10";
+
+test.describe("WD3 Journey Globe", () => {
+  test("syncs campus pin and list items in both directions", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => {
+      if (!err.message.includes("more specific error is not available (code: 1)")) {
+        errors.push(err.message);
+      }
+    });
+    page.on("console", (msg) => {
+      if (
+        msg.type() === "error" &&
+        !msg.text().includes("more specific error is not available (code: 1)")
+      ) {
+        errors.push(msg.text());
+      }
+    });
+
+    await page.goto(`/journey${BASE_QUERY}`);
+
+    const uplbPin = page.locator("button.journey-pin", {
+      hasText: "3",
+    });
+    await expect(uplbPin).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Pause motion" }).click();
+    await uplbPin.click();
+
+    const handsOnBtn = page.getByRole("button", { name: /hands-on session/i });
+    await expect(handsOnBtn).toHaveAttribute("aria-expanded", "true");
+
+    const orientationBtn = page.locator("button.journey-event-btn", {
+      hasText: "Orientation talk",
+    });
+    await orientationBtn.click();
+    await expect(orientationBtn).toHaveAttribute("aria-expanded", "true");
+    await expect(uplbPin).toHaveAttribute("data-selected", "true");
+
+    expect(errors).toEqual([]);
+  });
+
+  test("renders Cryptita Online with no map pin and 4 venue pins", async ({
+    page,
+  }) => {
+    await page.goto(`/journey${BASE_QUERY}`);
+
+    await expect(
+      page.getByRole("heading", { name: "Cryptita Online" }),
+    ).toBeVisible();
+
+    const webinarBtn = page.getByRole("button", { name: /webinar/i });
+    await expect(webinarBtn).toContainText("Online, no map pin");
+    await webinarBtn.click();
+    await expect(webinarBtn).toHaveAttribute("aria-expanded", "true");
+
+    const pins = page.locator("button.journey-pin");
+    await expect(pins).toHaveCount(4, { timeout: 20_000 });
+  });
+
+  test("supports ?globe=off and WebGL-disabled fallback", async ({ page }) => {
+    await page.goto(`/journey${BASE_QUERY}&globe=off`);
+    await expect(
+      page.getByRole("group", { name: "Interactive globe of events" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /hands-on session/i }),
+    ).toBeVisible();
+
+    await page.addInitScript(() => {
+      const origGetContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (
+        type: string,
+        ...args: unknown[]
+      ) {
+        if (
+          type === "webgl" ||
+          type === "webgl2" ||
+          type === "experimental-webgl"
+        ) {
+          return null;
+        }
+        return origGetContext.apply(this, [type, ...args] as never);
+      };
+    });
+
+    await page.goto(`/journey${BASE_QUERY}`);
+    await expect(
+      page.getByText(
+        "The globe isn't available on this device. Browse every event below.",
+      ),
+    ).toBeVisible();
+  });
+
+  test("respects prefers-reduced-motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/journey${BASE_QUERY}`);
+
+    const main = page.locator("main.journey-page");
+    await expect(main).toHaveAttribute("data-motion", "reduced");
+  });
+
+  test("supports full keyboard navigation without traps", async ({ page }) => {
+    await page.goto(`/journey${BASE_QUERY}&globe=off`);
+
+    const handsOnBtn = page.getByRole("button", { name: /hands-on session/i });
+    await handsOnBtn.focus();
+    await page.keyboard.press("Enter");
+    await expect(handsOnBtn).toHaveAttribute("aria-expanded", "true");
+
+    const details = page.locator("#details-uplb-hands-on-session");
+    const sourceLink = details.getByRole("link", { name: /view source/i });
+    await expect(sourceLink).toBeVisible();
+
+    await sourceLink.focus();
+    await page.keyboard.press("Escape");
+    await expect(handsOnBtn).toHaveAttribute("aria-expanded", "false");
+    await expect(handsOnBtn).toBeFocused();
+  });
+
+  test("works on mobile viewport (360px) without horizontal overflow", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/journey${BASE_QUERY}`);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflow).toBe(false);
+
+    const handsOnBtn = page.getByRole("button", { name: /hands-on session/i });
+    await handsOnBtn.click();
+    await expect(handsOnBtn).toBeVisible();
+  });
+
+  test("has no serious or critical axe accessibility violations", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.goto(`/journey${BASE_QUERY}&globe=off`);
+    const listOnlyResults = await new AxeBuilder({ page }).analyze();
+    const seriousListOnly = listOnlyResults.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
+    expect(seriousListOnly).toEqual([]);
+
+    await page.getByRole("button", { name: /hands-on session/i }).click();
+    const expandedResults = await new AxeBuilder({ page }).analyze();
+    const seriousExpanded = expandedResults.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
+    expect(seriousExpanded).toEqual([]);
+
+    await page.goto(`/journey${BASE_QUERY}`);
+    await expect(page.locator("button.journey-pin").first()).toBeVisible({
+      timeout: 20_000,
+    });
+    const splitResults = await new AxeBuilder({ page }).analyze();
+    const seriousSplit = splitResults.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
+    expect(seriousSplit).toEqual([]);
+  });
+});
