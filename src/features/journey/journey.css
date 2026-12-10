@@ -998,51 +998,26 @@
   }
 }
 
-/* Hybrid 2D Street Map (Leaflet) */
-.journey-street-wrap {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  z-index: 5;
+.journey-globe-right-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
 }
 
-.journey-street-canvas {
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-}
-
-.journey-leaflet-pin-wrap {
-  background: transparent;
-  border: 0;
-}
-
-.journey-pin--street {
-  transform: none;
-}
-
-.journey-back-globe-btn {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  z-index: 500;
-  min-height: 44px;
-  padding: 0 16px;
+.journey-tile-attribution {
+  margin: 0;
+  padding: 4px 10px;
   border-radius: 999px;
+  background-color: rgba(255, 253, 250, 0.9);
   border: 1px solid var(--line);
-  background-color: rgba(255, 253, 250, 0.94);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.journey-tile-attribution a {
   color: var(--ink);
-  font: inherit;
-  font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(23, 19, 29, 0.14);
-}
-
-.journey-back-globe-btn:hover {
-  background-color: var(--lilac);
-}
-
-.journey-globe-stage[data-map-mode="street"] .journey-globe-overlay {
-  z-index: 500;
+  text-decoration: underline;
 }

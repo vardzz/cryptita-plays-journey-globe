@@ -10,7 +10,6 @@ import { useJourney } from "../state/journey-context";
 import { MotionToggle } from "./MotionToggle";
 
 const GlobeCanvas = lazy(() => import("./GlobeCanvas"));
-const StreetMapCanvas = lazy(() => import("./StreetMapCanvas"));
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -62,8 +61,7 @@ export function GlobeFallbackNote() {
 
 export function JourneyGlobe() {
   const webglSupported = useWebGLSupport();
-  const { triggerGlobeCommand, globeZoomedIn, mapMode, exitStreetView } =
-    useJourney();
+  const { triggerGlobeCommand, globeZoomedIn } = useJourney();
   const [globeFailed, setGlobeFailed] = useState(false);
 
   if (!webglSupported || globeFailed) {
@@ -83,8 +81,7 @@ export function JourneyGlobe() {
 
       <div
         className="journey-globe-stage"
-        data-zoomed={globeZoomedIn || mapMode === "street" ? "true" : "false"}
-        data-map-mode={mapMode}
+        data-zoomed={globeZoomedIn ? "true" : "false"}
         role="group"
         aria-label="Interactive globe of events"
       >
@@ -123,31 +120,13 @@ export function JourneyGlobe() {
           </h2>
         </div>
 
-        <div
-          className="journey-globe-canvas-wrap"
-          hidden={mapMode === "street"}
-        >
+        <div className="journey-globe-canvas-wrap">
           <GlobeErrorBoundary onError={() => setGlobeFailed(true)}>
             <Suspense fallback={<GlobeSkeleton />}>
               <GlobeCanvas />
             </Suspense>
           </GlobeErrorBoundary>
         </div>
-
-        {mapMode === "street" && (
-          <div className="journey-street-wrap">
-            <Suspense fallback={<GlobeSkeleton />}>
-              <StreetMapCanvas />
-            </Suspense>
-            <button
-              type="button"
-              className="journey-back-globe-btn"
-              onClick={() => exitStreetView(10, 115, true)}
-            >
-              Back to 3D globe
-            </button>
-          </div>
-        )}
 
         <div className="journey-globe-overlay">
           <div className="journey-globe-dock">
@@ -202,7 +181,27 @@ export function JourneyGlobe() {
               </button>
             </div>
 
+            <div className="journey-globe-right-controls">
+            <p className="journey-tile-attribution">
+              Map tiles ©{" "}
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                OpenStreetMap
+              </a>{" "}
+              ·{" "}
+              <a
+                href="https://carto.com/attributions"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                CARTO
+              </a>
+            </p>
             <MotionToggle />
+          </div>
           </div>
 
           <ul className="journey-legend" aria-label="Map legend">

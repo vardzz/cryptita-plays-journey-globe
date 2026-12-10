@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
-import { feature } from "topojson-client";
-import type { Topology, GeometryCollection } from "topojson-specification";
-import countriesAtlas from "world-atlas/countries-50m.json";
 import { formatShortDate } from "../formatters";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { pinStatus } from "../selectors";
@@ -26,103 +23,6 @@ interface ArcDatum {
   endLng: number;
 }
 
-const LAND_FEATURES = (() => {
-  const topology = countriesAtlas as unknown as Topology<{
-    countries: GeometryCollection;
-  }>;
-  const geo = feature(topology, topology.objects.countries);
-  return geo.features;
-})();
-
-const INK_GLOBE_TEXTURE =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQF5YFAACMAEgXZE5VAAAAAElFTkSuQmCC";
-
-function drawRing(
-  ctx: CanvasRenderingContext2D,
-  ring: number[][],
-  width: number,
-  height: number,
-) {
-  for (let i = 0; i < ring.length; i += 1) {
-    const [lng, lat] = ring[i];
-    const x = ((lng + 180) / 360) * width;
-    const y = ((90 - lat) / 180) * height;
-    if (i === 0) {
-      ctx.moveTo(x, y);
-    } else {
-      // Avoid horizontal wrap-around artifacts across the antimeridian
-      const prevLng = ring[i - 1][0];
-      if (Math.abs(lng - prevLng) > 180) {
-        ctx.moveTo(x, y);
-      } else {
-        ctx.lineTo(x, y);
-      }
-    }
-  }
-  ctx.closePath();
-}
-
-function createEarthTexture(): string {
-  if (typeof document === "undefined") return INK_GLOBE_TEXTURE;
-  const width = 8192;
-  const height = 4096;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return INK_GLOBE_TEXTURE;
-
-  // Dark ink ocean
-  ctx.fillStyle = "#17131d";
-  ctx.fillRect(0, 0, width, height);
-
-  // Subtle baked graticule grid (zero GPU overhead)
-  ctx.strokeStyle = "rgba(217, 200, 237, 0.08)";
-  ctx.lineWidth = 1.5;
-  for (let lng = -165; lng <= 180; lng += 15) {
-    const x = ((lng + 180) / 360) * width;
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, height);
-    ctx.stroke();
-  }
-  for (let lat = -75; lat <= 75; lat += 15) {
-    const y = ((90 - lat) / 180) * height;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-    ctx.stroke();
-  }
-
-  // Crisp 50m landmasses & coastlines
-  ctx.fillStyle = "rgba(217, 200, 237, 0.18)";
-  ctx.strokeStyle = "rgba(217, 200, 237, 0.5)";
-  ctx.lineWidth = 1.6;
-
-  for (const feat of LAND_FEATURES) {
-    const geom = feat.geometry;
-    if (!geom) continue;
-    ctx.beginPath();
-    if (geom.type === "Polygon") {
-      for (const ring of geom.coordinates) {
-        drawRing(ctx, ring, width, height);
-      }
-    } else if (geom.type === "MultiPolygon") {
-      for (const poly of geom.coordinates) {
-        for (const ring of poly) {
-          drawRing(ctx, ring, width, height);
-        }
-      }
-    }
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  return canvas.toDataURL("image/png");
-}
-
-const EARTH_TEXTURE = createEarthTexture();
-
 export default function GlobeCanvas() {
   const {
     pins,
@@ -133,9 +33,6 @@ export default function GlobeCanvas() {
     getVenueById,
     globeCommand,
     setGlobeZoomedIn,
-    mapMode,
-    globeReturnTarget,
-    enterStreetView,
   } = useJourney();
   const reducedMotion = useReducedMotion();
 
@@ -143,7 +40,6 @@ export default function GlobeCanvas() {
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const hasInteractedRef = useRef(false);
   const lastCommandSeqRef = useRef(0);
-  const lastReturnSeqRef = useRef(0);
   const [size, setSize] = useState<{ width: number; height: number }>({
     width: 480,
     height: 420,
@@ -185,7 +81,7 @@ export default function GlobeCanvas() {
     if (controls) {
       controls.enablePan = false;
       controls.enableZoom = true;
-      controls.minDistance = 103;
+      controls.minDistance = 101.5;
       controls.maxDistance = 460;
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
@@ -216,7 +112,7 @@ export default function GlobeCanvas() {
     if (!venue) return;
 
     globe.pointOfView(
-      { lat: venue.lat, lng: venue.lng, altitude: 1.8 },
+      { lat: venue.lat, lng: venue.lng, altitude: 1.2 },
       reducedMotion ? 0 : 900,
     );
   }, [
@@ -227,10 +123,10 @@ export default function GlobeCanvas() {
     getVenueById,
   ]);
 
-  // Handle zoomIn / zoomOut / reset camera commands while in 3D globe mode
+  // Handle zoomIn / zoomOut / reset camera commands
   useEffect(() => {
     const globe = globeRef.current;
-    if (!globe || !globeReady || !globeCommand || mapMode !== "globe") return;
+    if (!globe || !globeReady || !globeCommand) return;
     if (globeCommand.seq === lastCommandSeqRef.current) return;
     lastCommandSeqRef.current = globeCommand.seq;
 
@@ -238,42 +134,21 @@ export default function GlobeCanvas() {
     const duration = reducedMotion ? 0 : 450;
 
     if (globeCommand.type === "zoomIn") {
-      const nextAlt = Math.max(0.05, current.altitude * 0.55);
-      if (nextAlt < 0.25) {
-        enterStreetView(current.lat, current.lng);
-      } else {
-        globe.pointOfView({ ...current, altitude: nextAlt }, duration);
-      }
+      globe.pointOfView(
+        { ...current, altitude: Math.max(0.02, current.altitude * 0.5) },
+        duration,
+      );
     } else if (globeCommand.type === "zoomOut") {
       globe.pointOfView(
-        { ...current, altitude: Math.min(3.2, current.altitude + 0.35) },
+        { ...current, altitude: Math.min(3.2, current.altitude * 1.65) },
         duration,
       );
     } else {
       globe.pointOfView({ lat: 10, lng: 115, altitude: 1.6 }, duration);
     }
-  }, [globeCommand, globeReady, reducedMotion, mapMode, enterStreetView]);
+  }, [globeCommand, globeReady, reducedMotion]);
 
-  // Apply camera position when returning from 2D Street View back to 3D Globe
-  useEffect(() => {
-    const globe = globeRef.current;
-    if (!globe || !globeReady || !globeReturnTarget || mapMode !== "globe") {
-      return;
-    }
-    if (globeReturnTarget.seq === lastReturnSeqRef.current) return;
-    lastReturnSeqRef.current = globeReturnTarget.seq;
-
-    globe.pointOfView(
-      {
-        lat: globeReturnTarget.lat,
-        lng: globeReturnTarget.lng,
-        altitude: globeReturnTarget.altitude,
-      },
-      reducedMotion ? 0 : 450,
-    );
-  }, [globeReturnTarget, globeReady, mapMode, reducedMotion]);
-
-  // Pause rendering when offscreen, tab is hidden, or 2D Street View is active
+  // Pause rendering when offscreen or tab is hidden
   useEffect(() => {
     const el = containerRef.current;
     const globe = globeRef.current;
@@ -282,14 +157,12 @@ export default function GlobeCanvas() {
     let isVisible = true;
     const syncAnimation = () => {
       const hidden = typeof document !== "undefined" && document.hidden;
-      if (isVisible && !hidden && mapMode === "globe") {
+      if (isVisible && !hidden) {
         globe.resumeAnimation();
       } else {
         globe.pauseAnimation();
       }
     };
-
-    syncAnimation();
 
     const observer =
       typeof IntersectionObserver !== "undefined"
@@ -309,7 +182,7 @@ export default function GlobeCanvas() {
       observer?.disconnect();
       document.removeEventListener("visibilitychange", syncAnimation);
     };
-  }, [globeReady, mapMode]);
+  }, [globeReady]);
 
   // Dispose WebGL resources on unmount
   useEffect(() => {
@@ -418,8 +291,9 @@ export default function GlobeCanvas() {
         width={size.width}
         height={size.height}
         backgroundColor="rgba(0,0,0,0)"
-        globeImageUrl={EARTH_TEXTURE}
-        showGraticules={false}
+        globeTileEngineUrl={(x, y, level) =>
+          `https://basemaps.cartocdn.com/rastertiles/voyager/${level}/${x}/${y}.png`
+        }
         showAtmosphere={true}
         atmosphereColor="#971ce6"
         atmosphereAltitude={0.16}
@@ -429,7 +303,7 @@ export default function GlobeCanvas() {
         arcEndLat={(d) => (d as ArcDatum).endLat}
         arcEndLng={(d) => (d as ArcDatum).endLng}
         arcAltitudeAutoScale={0.45}
-        arcColor={() => ["rgba(209, 161, 244, 0.65)", "rgba(151, 28, 230, 0.65)"]}
+        arcColor={() => ["rgba(209, 161, 244, 0.7)", "rgba(151, 28, 230, 0.7)"]}
         arcStroke={0.16}
         arcDashLength={0.5}
         arcDashGap={0.2}
@@ -504,21 +378,15 @@ export default function GlobeCanvas() {
         ringsData={ringsData}
         ringLat={(d) => (d as PinDatum).lat}
         ringLng={(d) => (d as PinDatum).lng}
-        ringAltitude={0.016}
+        ringAltitude={0.004}
         ringColor={() => (t: number) =>
-          `rgba(248, 245, 240, ${Math.max(0, 1 - t)})`
+          `rgba(151, 28, 230, ${Math.max(0, 1 - t)})`
         }
-        ringMaxRadius={3.2}
+        ringMaxRadius={2.5}
         ringPropagationSpeed={1.4}
         ringRepeatPeriod={2400}
         rendererConfig={{ antialias: true, powerPreference: "default" }}
-        onZoom={(pov) => {
-          if (mapMode !== "globe") return;
-          setGlobeZoomedIn(pov.altitude < 1.35);
-          if (pov.altitude < 0.25) {
-            enterStreetView(pov.lat, pov.lng);
-          }
-        }}
+        onZoom={(pov) => setGlobeZoomedIn(pov.altitude < 1.35)}
         onGlobeReady={() => setGlobeReady(true)}
       />
     </div>
