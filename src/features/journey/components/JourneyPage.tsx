@@ -3,7 +3,6 @@ import { useReducedMotion } from "../hooks/useReducedMotion";
 import { useJourney } from "../state/journey-context";
 import { JourneyProvider } from "../state/JourneyProvider";
 import { EventList } from "./EventList";
-import { EventsNavigation } from "./EventsNavigation";
 import { JourneyGlobe } from "./JourneyGlobe";
 import { LiveRegion } from "./LiveRegion";
 import { StatusFilter } from "./StatusFilter";
@@ -16,15 +15,12 @@ function JourneyShell() {
   const { view, events } = useJourney();
 
   return (
-    <div
-      id="top"
+    <main
       className="journey-page"
       data-motion={reducedMotion ? "reduced" : "normal"}
       data-view={view}
     >
-      <EventsNavigation />
-
-      <main
+      <div
         className={`journey-layout ${
           view === "split" ? "journey-layout--split" : "journey-layout--list"
         }`}
@@ -70,10 +66,10 @@ function JourneyShell() {
             <p>Sample data for design review. Not real event records.</p>
           </footer>
         </aside>
-      </main>
+      </div>
 
       <LiveRegion />
-    </div>
+    </main>
   );
 }
 

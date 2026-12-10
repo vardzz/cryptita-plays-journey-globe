@@ -84,6 +84,29 @@ export function JourneyGlobe() {
         role="group"
         aria-label="Interactive globe of events"
       >
+        <div className="journey-brand">
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 28 28"
+            fill="none"
+            aria-hidden="true"
+            className="journey-brand__mark"
+          >
+            <path
+              d="M14 2.5L23.5 8v12L14 25.5 4.5 20V8L14 2.5z"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M14 8.5l5 2.9v5.2l-5 2.9-5-2.9v-5.2l5-2.9z"
+              fill="currentColor"
+            />
+          </svg>
+          <span className="journey-brand__text">Cryptita Plays</span>
+        </div>
+
         <div className="journey-globe-intro">
           <p className="chapter-label journey-globe-intro__label">
             <span className="journey-globe-intro__slash" aria-hidden="true">
