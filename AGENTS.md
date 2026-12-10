@@ -2,7 +2,7 @@
 
 Instructions for AI coding agents (Antigravity, Claude Code, or similar) working on **WD3: the university and community journey globe** in the Cryptita Plays site.
 
-Read these first, in order: `plan.md` (scope and acceptance), `implementation.md` (how to build it), `design.md` (how it should look). If this file and those disagree, ask the human instead of guessing.
+Read these first, in order: `/docs/plan.md` (scope and acceptance), `/docs/implementation.md` (how to build it), `/docs/design.md` (how it should look). If this file and those disagree, ask the human instead of guessing.
 
 ---
 
