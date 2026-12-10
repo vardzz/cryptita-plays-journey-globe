@@ -1,4 +1,5 @@
 import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router-dom";
+import { JourneyPage } from "./features/journey/components/JourneyPage";
 
 function SiteHeader() {
   return (
@@ -67,15 +68,7 @@ export function App() {
             />
           }
         />
-        <Route
-          path="/journey"
-          element={
-            <PlaceholderPage
-              title="Learning Journey"
-              description="Journey Globe feature will be mounted here in Phase 2."
-            />
-          }
-        />
+        <Route path="/journey" element={<JourneyPage />} />
         <Route
           path="/partners"
           element={
