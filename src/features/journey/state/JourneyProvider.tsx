@@ -238,6 +238,7 @@ export function JourneyProvider({
     type: GlobeCommand;
     seq: number;
   } | null>(null);
+  const [globeZoomedIn, setGlobeZoomedIn] = useState(false);
 
   const triggerGlobeCommand = useCallback((type: GlobeCommand) => {
     setGlobeCommand((prev) => ({ type, seq: (prev?.seq ?? 0) + 1 }));
@@ -289,6 +290,8 @@ export function JourneyProvider({
       toggleMotion,
       globeCommand,
       triggerGlobeCommand,
+      globeZoomedIn,
+      setGlobeZoomedIn,
       getVenueById,
       getGroupById,
       getVenueEventCount,
@@ -317,6 +320,8 @@ export function JourneyProvider({
       toggleMotion,
       globeCommand,
       triggerGlobeCommand,
+      globeZoomedIn,
+      setGlobeZoomedIn,
       getVenueById,
       getGroupById,
       getVenueEventCount,

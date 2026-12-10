@@ -61,7 +61,7 @@ export function GlobeFallbackNote() {
 
 export function JourneyGlobe() {
   const webglSupported = useWebGLSupport();
-  const { triggerGlobeCommand } = useJourney();
+  const { triggerGlobeCommand, globeZoomedIn } = useJourney();
   const [globeFailed, setGlobeFailed] = useState(false);
 
   if (!webglSupported || globeFailed) {
@@ -81,6 +81,7 @@ export function JourneyGlobe() {
 
       <div
         className="journey-globe-stage"
+        data-zoomed={globeZoomedIn ? "true" : "false"}
         role="group"
         aria-label="Interactive globe of events"
       >

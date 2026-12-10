@@ -132,6 +132,7 @@ export default function GlobeCanvas() {
     selectVenue,
     getVenueById,
     globeCommand,
+    setGlobeZoomedIn,
   } = useJourney();
   const reducedMotion = useReducedMotion();
 
@@ -481,6 +482,7 @@ export default function GlobeCanvas() {
         ringPropagationSpeed={1.4}
         ringRepeatPeriod={2400}
         rendererConfig={{ antialias: true, powerPreference: "default" }}
+        onZoom={(pov) => setGlobeZoomedIn(pov.altitude < 1.35)}
         onGlobeReady={() => setGlobeReady(true)}
       />
     </div>

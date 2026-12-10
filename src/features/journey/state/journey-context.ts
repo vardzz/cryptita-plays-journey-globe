@@ -36,6 +36,8 @@ export interface JourneyContextValue {
   toggleMotion: () => void;
   globeCommand: { type: GlobeCommand; seq: number } | null;
   triggerGlobeCommand: (type: GlobeCommand) => void;
+  globeZoomedIn: boolean;
+  setGlobeZoomedIn: (zoomed: boolean) => void;
   getVenueById: (venueId: string | null) => JourneyVenue | undefined;
   getGroupById: (groupId: string) => JourneyGroup | undefined;
   getVenueEventCount: (venueId: string | null) => number;
