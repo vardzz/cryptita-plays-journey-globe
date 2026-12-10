@@ -37,6 +37,92 @@ const LAND_FEATURES = (() => {
 const INK_GLOBE_TEXTURE =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQF5YFAACMAEgXZE5VAAAAAElFTkSuQmCC";
 
+function drawRing(
+  ctx: CanvasRenderingContext2D,
+  ring: number[][],
+  width: number,
+  height: number,
+) {
+  for (let i = 0; i < ring.length; i += 1) {
+    const [lng, lat] = ring[i];
+    const x = ((lng + 180) / 360) * width;
+    const y = ((90 - lat) / 180) * height;
+    if (i === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      // Avoid horizontal wrap-around artifacts across the antimeridian
+      const prevLng = ring[i - 1][0];
+      if (Math.abs(lng - prevLng) > 180) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+  }
+  ctx.closePath();
+}
+
+function createEarthTexture(): string {
+  if (typeof document === "undefined") return INK_GLOBE_TEXTURE;
+  const width = 2048;
+  const height = 1024;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return INK_GLOBE_TEXTURE;
+
+  // Dark ink ocean
+  ctx.fillStyle = "#17131d";
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle baked graticule grid (zero GPU overhead)
+  ctx.strokeStyle = "rgba(217, 200, 237, 0.08)";
+  ctx.lineWidth = 1;
+  for (let lng = -165; lng <= 180; lng += 15) {
+    const x = ((lng + 180) / 360) * width;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+  for (let lat = -75; lat <= 75; lat += 15) {
+    const y = ((90 - lat) / 180) * height;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+
+  // Crisp 50m landmasses & coastlines
+  ctx.fillStyle = "rgba(217, 200, 237, 0.18)";
+  ctx.strokeStyle = "rgba(217, 200, 237, 0.48)";
+  ctx.lineWidth = 1;
+
+  for (const feat of LAND_FEATURES) {
+    const geom = feat.geometry;
+    if (!geom) continue;
+    ctx.beginPath();
+    if (geom.type === "Polygon") {
+      for (const ring of geom.coordinates) {
+        drawRing(ctx, ring, width, height);
+      }
+    } else if (geom.type === "MultiPolygon") {
+      for (const poly of geom.coordinates) {
+        for (const ring of poly) {
+          drawRing(ctx, ring, width, height);
+        }
+      }
+    }
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  return canvas.toDataURL("image/png");
+}
+
+const EARTH_TEXTURE = createEarthTexture();
+
 export default function GlobeCanvas() {
   const {
     pins,
@@ -301,16 +387,11 @@ export default function GlobeCanvas() {
         width={size.width}
         height={size.height}
         backgroundColor="rgba(0,0,0,0)"
-        globeImageUrl={INK_GLOBE_TEXTURE}
-        showGraticules={true}
+        globeImageUrl={EARTH_TEXTURE}
+        showGraticules={false}
         showAtmosphere={true}
         atmosphereColor="#971ce6"
         atmosphereAltitude={0.16}
-        hexPolygonsData={LAND_FEATURES}
-        hexPolygonResolution={3}
-        hexPolygonMargin={0.3}
-        hexPolygonUseDots={true}
-        hexPolygonColor={() => "rgba(217, 200, 237, 0.55)"}
         arcsData={arcsData}
         arcStartLat={(d) => (d as ArcDatum).startLat}
         arcStartLng={(d) => (d as ArcDatum).startLng}
@@ -319,9 +400,9 @@ export default function GlobeCanvas() {
         arcAltitudeAutoScale={0.5}
         arcColor={() => ["rgba(209, 161, 244, 0.65)", "rgba(151, 28, 230, 0.65)"]}
         arcStroke={0.45}
-        arcDashLength={0.45}
-        arcDashGap={0.25}
-        arcDashAnimateTime={reducedMotion ? 0 : 2800}
+        arcDashLength={0.5}
+        arcDashGap={0.2}
+        arcDashAnimateTime={0}
         arcsTransitionDuration={0}
         htmlElementsData={pinData}
         htmlLat={(d) => (d as PinDatum).lat}
@@ -399,7 +480,7 @@ export default function GlobeCanvas() {
         ringMaxRadius={3.2}
         ringPropagationSpeed={1.4}
         ringRepeatPeriod={2400}
-        rendererConfig={{ antialias: true, powerPreference: "low-power" }}
+        rendererConfig={{ antialias: true, powerPreference: "default" }}
         onGlobeReady={() => setGlobeReady(true)}
       />
     </div>
