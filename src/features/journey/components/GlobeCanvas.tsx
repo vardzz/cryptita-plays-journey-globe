@@ -64,8 +64,8 @@ function drawRing(
 
 function createEarthTexture(): string {
   if (typeof document === "undefined") return INK_GLOBE_TEXTURE;
-  const width = 2048;
-  const height = 1024;
+  const width = 4096;
+  const height = 2048;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -179,7 +179,7 @@ export default function GlobeCanvas() {
     if (controls) {
       controls.enablePan = false;
       controls.enableZoom = true;
-      controls.minDistance = 180;
+      controls.minDistance = 112;
       controls.maxDistance = 460;
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
@@ -231,7 +231,7 @@ export default function GlobeCanvas() {
 
     if (globeCommand.type === "zoomIn") {
       globe.pointOfView(
-        { ...current, altitude: Math.max(0.9, current.altitude - 0.35) },
+        { ...current, altitude: Math.max(0.18, current.altitude - 0.35) },
         duration,
       );
     } else if (globeCommand.type === "zoomOut") {
