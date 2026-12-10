@@ -68,7 +68,7 @@ All new code lives in `src/features/journey/` (see the tree in `implementation.m
 - Lazy-load the globe. The list must render without the globe module.
 - Feature-detect WebGL. On failure, show the list with a friendly note.
 - Wrap the globe in an error boundary that falls back to list-only.
-- No third-party runtime assets (no CDN textures, no remote images, no tracking).
+- No third-party runtime assets except approved map tiles (OpenStreetMap / CARTO) for the zoomed-in 2D street map view.
 - Cap device pixel ratio at 2. Pause rendering when offscreen or when the tab is hidden. Dispose of the globe on unmount.
 
 ### Styling
@@ -88,7 +88,7 @@ All new code lives in `src/features/journey/` (see the tree in `implementation.m
 
 ## 5. Dependencies
 
-Pre-approved for this feature: `react-globe.gl`, `three` (version required by the globe library), `world-atlas`, `topojson-client`, `@types/topojson-client`, `vitest`, `@testing-library/react`, `@testing-library/user-event`, `jsdom`, `@playwright/test`, `@axe-core/playwright`.
+Pre-approved for this feature: `react-globe.gl`, `three` (version required by the globe library), `world-atlas`, `topojson-client`, `@types/topojson-client`, `leaflet`, `@types/leaflet`, `vitest`, `@testing-library/react`, `@testing-library/user-event`, `jsdom`, `@playwright/test`, `@axe-core/playwright`.
 
 Anything else needs a human's approval. Before adding a package, check that it is maintained and compatible with the installed React and three versions. Record installed versions in the PR description.
 
