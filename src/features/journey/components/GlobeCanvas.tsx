@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
-import countriesAtlas from "world-atlas/countries-110m.json";
+import countriesAtlas from "world-atlas/countries-50m.json";
 import { formatShortDate } from "../formatters";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { pinStatus } from "../selectors";
@@ -308,15 +308,16 @@ export default function GlobeCanvas() {
         atmosphereAltitude={0.16}
         hexPolygonsData={LAND_FEATURES}
         hexPolygonResolution={3}
-        hexPolygonMargin={0.55}
+        hexPolygonMargin={0.3}
         hexPolygonUseDots={true}
-        hexPolygonColor={() => "rgba(217, 200, 237, 0.42)"}
+        hexPolygonColor={() => "rgba(217, 200, 237, 0.55)"}
         arcsData={arcsData}
         arcStartLat={(d) => (d as ArcDatum).startLat}
         arcStartLng={(d) => (d as ArcDatum).startLng}
         arcEndLat={(d) => (d as ArcDatum).endLat}
         arcEndLng={(d) => (d as ArcDatum).endLng}
-        arcColor={() => ["rgba(209, 161, 244, 0.55)", "rgba(151, 28, 230, 0.55)"]}
+        arcAltitudeAutoScale={0.5}
+        arcColor={() => ["rgba(209, 161, 244, 0.65)", "rgba(151, 28, 230, 0.65)"]}
         arcStroke={0.45}
         arcDashLength={0.45}
         arcDashGap={0.25}
