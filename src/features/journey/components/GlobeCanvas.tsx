@@ -1,0 +1,295 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import Globe, { type GlobeMethods } from "react-globe.gl";
+import { feature } from "topojson-client";
+import type { Topology, GeometryCollection } from "topojson-specification";
+import countriesAtlas from "world-atlas/countries-110m.json";
+import { formatShortDate } from "../formatters";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { useJourney } from "../state/journey-context";
+import type { JourneyPin } from "../types";
+
+interface PinDatum extends JourneyPin {
+  isSelected: boolean;
+  venueName: string;
+  ariaLabel: string;
+}
+
+const LAND_FEATURES = (() => {
+  const topology = countriesAtlas as unknown as Topology<{
+    countries: GeometryCollection;
+  }>;
+  const geo = feature(topology, topology.objects.countries);
+  return geo.features;
+})();
+
+const INK_GLOBE_TEXTURE =
+  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="%2317131d"/></svg>';
+
+export default function GlobeCanvas() {
+  const {
+    pins,
+    events,
+    selectedVenueId,
+    selectionSource,
+    selectVenue,
+    getVenueById,
+  } = useJourney();
+  const reducedMotion = useReducedMotion();
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const globeRef = useRef<GlobeMethods | undefined>(undefined);
+  const hasInteractedRef = useRef(false);
+  const [size, setSize] = useState<{ width: number; height: number }>({
+    width: 480,
+    height: 420,
+  });
+  const [globeReady, setGlobeReady] = useState(false);
+
+  // Measure container with ResizeObserver
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setSize({
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        });
+      }
+    };
+
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Configure controls, DPR cap, and initial pointOfView once ready
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globe || !globeReady) return;
+
+    const renderer = globe.renderer();
+    if (renderer && typeof window !== "undefined") {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    }
+
+    const controls = globe.controls();
+    if (controls) {
+      controls.enablePan = false;
+      controls.enableZoom = true;
+      controls.minDistance = 180;
+      controls.maxDistance = 460;
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.autoRotateSpeed = 0.35;
+      controls.autoRotate = !reducedMotion && !hasInteractedRef.current;
+    }
+
+    globe.pointOfView({ lat: 10, lng: 115, altitude: 2.0 }, 0);
+  }, [globeReady, reducedMotion]);
+
+  // Keep autoRotate synced with reducedMotion live
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globe || !globeReady) return;
+    const controls = globe.controls();
+    if (controls) {
+      controls.autoRotate = !reducedMotion && !hasInteractedRef.current;
+    }
+  }, [reducedMotion, globeReady]);
+
+  // Fly to selected venue when triggered from list or hash
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globe || !globeReady || !selectedVenueId) return;
+    if (selectionSource !== "list" && selectionSource !== "hash") return;
+
+    const venue = getVenueById(selectedVenueId);
+    if (!venue) return;
+
+    globe.pointOfView(
+      { lat: venue.lat, lng: venue.lng, altitude: 1.8 },
+      reducedMotion ? 0 : 900,
+    );
+  }, [
+    selectedVenueId,
+    selectionSource,
+    globeReady,
+    reducedMotion,
+    getVenueById,
+  ]);
+
+  // Pause rendering when offscreen or tab is hidden
+  useEffect(() => {
+    const el = containerRef.current;
+    const globe = globeRef.current;
+    if (!el || !globe || !globeReady) return;
+
+    let isVisible = true;
+    const syncAnimation = () => {
+      const hidden = typeof document !== "undefined" && document.hidden;
+      if (isVisible && !hidden) {
+        globe.resumeAnimation();
+      } else {
+        globe.pauseAnimation();
+      }
+    };
+
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = entries[0]?.isIntersecting ?? true;
+              syncAnimation();
+            },
+            { threshold: 0.05 },
+          )
+        : null;
+
+    observer?.observe(el);
+    document.addEventListener("visibilitychange", syncAnimation);
+
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", syncAnimation);
+    };
+  }, [globeReady]);
+
+  // Dispose WebGL resources on unmount
+  useEffect(() => {
+    const globe = globeRef.current;
+    return () => {
+      if (!globe) return;
+      try {
+        globe.pauseAnimation();
+        globe.renderer()?.dispose();
+        const maybeDestructor = (
+          globe as unknown as { _destructor?: () => void }
+        )._destructor;
+        maybeDestructor?.();
+      } catch {
+        // Ignore cleanup errors on already-disposed contexts
+      }
+    };
+  }, [globeReady]);
+
+  const eventById = useMemo(
+    () => new Map(events.map((e) => [e.id, e])),
+    [events],
+  );
+
+  const pinData = useMemo<PinDatum[]>(() => {
+    return pins.map((pin) => {
+      const venue = getVenueById(pin.venueId);
+      const venueName = venue?.name ?? pin.venueId;
+      const defaultEvent = eventById.get(pin.eventIds[0]);
+      const dateText = defaultEvent ? formatShortDate(defaultEvent.date) : "";
+      const eventWord = pin.count === 1 ? "event" : "events";
+      const ariaLabel = dateText
+        ? `${venueName}, ${pin.count} ${eventWord}, ${pin.hasUpcoming ? "next" : "latest"}: ${dateText}`
+        : `${venueName}, ${pin.count} ${eventWord}`;
+
+      return {
+        ...pin,
+        isSelected: pin.venueId === selectedVenueId,
+        venueName,
+        ariaLabel,
+      };
+    });
+  }, [pins, selectedVenueId, getVenueById, eventById]);
+
+  const ringsData = useMemo(() => {
+    if (reducedMotion || !selectedVenueId) return [];
+    const selectedPin = pinData.find((p) => p.venueId === selectedVenueId);
+    return selectedPin ? [selectedPin] : [];
+  }, [reducedMotion, selectedVenueId, pinData]);
+
+  function stopAutoRotateForever() {
+    if (hasInteractedRef.current) return;
+    hasInteractedRef.current = true;
+    const controls = globeRef.current?.controls();
+    if (controls) {
+      controls.autoRotate = false;
+    }
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className="journey-globe-canvas"
+      onPointerDown={stopAutoRotateForever}
+      onWheel={stopAutoRotateForever}
+      onTouchStart={stopAutoRotateForever}
+    >
+      <Globe
+        ref={globeRef}
+        width={size.width}
+        height={size.height}
+        backgroundColor="rgba(0,0,0,0)"
+        globeImageUrl={INK_GLOBE_TEXTURE}
+        showAtmosphere={true}
+        atmosphereColor="#971ce6"
+        atmosphereAltitude={0.16}
+        hexPolygonsData={LAND_FEATURES}
+        hexPolygonResolution={3}
+        hexPolygonMargin={0.55}
+        hexPolygonUseDots={true}
+        hexPolygonColor={() => "rgba(217, 200, 237, 0.35)"}
+        htmlElementsData={pinData}
+        htmlLat={(d) => (d as PinDatum).lat}
+        htmlLng={(d) => (d as PinDatum).lng}
+        htmlAltitude={0.015}
+        htmlElement={(d) => {
+          const pin = d as PinDatum;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.tabIndex = -1;
+          btn.className = "journey-pin";
+          btn.dataset.status = pin.hasUpcoming ? "upcoming" : "past";
+          btn.dataset.selected = pin.isSelected ? "true" : "false";
+          btn.setAttribute("aria-label", pin.ariaLabel);
+          btn.title = pin.ariaLabel;
+
+          const dot = document.createElement("span");
+          dot.className = "journey-pin__dot";
+          dot.setAttribute("aria-hidden", "true");
+          btn.appendChild(dot);
+
+          if (pin.count >= 2) {
+            const count = document.createElement("span");
+            count.className = "journey-pin__count";
+            count.textContent = String(pin.count);
+            btn.appendChild(count);
+          }
+
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            stopAutoRotateForever();
+            selectVenue(pin.venueId, "globe");
+          });
+
+          return btn;
+        }}
+        htmlElementVisibilityModifier={(el, isVisible) => {
+          el.style.visibility = isVisible ? "visible" : "hidden";
+          el.style.pointerEvents = isVisible ? "auto" : "none";
+        }}
+        ringsData={ringsData}
+        ringLat={(d) => (d as PinDatum).lat}
+        ringLng={(d) => (d as PinDatum).lng}
+        ringAltitude={0.016}
+        ringColor={() => (t: number) =>
+          `rgba(248, 245, 240, ${Math.max(0, 1 - t)})`
+        }
+        ringMaxRadius={3.2}
+        ringPropagationSpeed={1.4}
+        ringRepeatPeriod={2400}
+        rendererConfig={{ antialias: true, powerPreference: "low-power" }}
+        onGlobeReady={() => setGlobeReady(true)}
+      />
+    </div>
+  );
+}

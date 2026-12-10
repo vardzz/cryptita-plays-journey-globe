@@ -1,0 +1,120 @@
+import {
+  Component,
+  lazy,
+  Suspense,
+  type ReactNode,
+  useState,
+} from "react";
+import { useWebGLSupport } from "../hooks/useWebGLSupport";
+import { MotionToggle } from "./MotionToggle";
+
+const GlobeCanvas = lazy(() => import("./GlobeCanvas"));
+
+interface ErrorBoundaryProps {
+  children: ReactNode;
+  onError: () => void;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+class GlobeErrorBoundary extends Component<
+  ErrorBoundaryProps,
+  ErrorBoundaryState
+> {
+  state: ErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
+function GlobeSkeleton() {
+  return (
+    <div className="journey-globe-skeleton" aria-busy="true">
+      <div className="journey-globe-skeleton__orb" aria-hidden="true" />
+      <p className="journey-globe-skeleton__text">Loading globe…</p>
+    </div>
+  );
+}
+
+export function GlobeFallbackNote() {
+  return (
+    <div className="journey-globe-fallback" role="note">
+      <p>
+        The globe isn&apos;t available on this device. Browse every event below.
+      </p>
+    </div>
+  );
+}
+
+export function JourneyGlobe() {
+  const webglSupported = useWebGLSupport();
+  const [globeFailed, setGlobeFailed] = useState(false);
+
+  if (!webglSupported || globeFailed) {
+    return <GlobeFallbackNote />;
+  }
+
+  return (
+    <div className="journey-globe-column">
+      <a href="#journey-event-list-heading" className="journey-skip-link">
+        Skip globe, go to event list
+      </a>
+
+      <p className="journey-sr-only">
+        The globe shows the same events as the list. Use the list to browse with
+        a keyboard.
+      </p>
+
+      <div
+        className="journey-globe-stage"
+        role="group"
+        aria-label="Interactive globe of events"
+      >
+        <GlobeErrorBoundary onError={() => setGlobeFailed(true)}>
+          <Suspense fallback={<GlobeSkeleton />}>
+            <GlobeCanvas />
+          </Suspense>
+        </GlobeErrorBoundary>
+
+        <div className="journey-globe-overlay">
+          <ul className="journey-legend" aria-label="Map legend">
+            <li className="journey-legend__item">
+              <span
+                className="journey-legend__symbol journey-legend__symbol--upcoming"
+                aria-hidden="true"
+              />
+              <span>Upcoming</span>
+            </li>
+            <li className="journey-legend__item">
+              <span
+                className="journey-legend__symbol journey-legend__symbol--past"
+                aria-hidden="true"
+              />
+              <span>Past</span>
+            </li>
+            <li className="journey-legend__item">
+              <span className="journey-legend__count" aria-hidden="true">
+                3
+              </span>
+              <span>Events at one campus</span>
+            </li>
+          </ul>
+
+          <MotionToggle />
+        </div>
+      </div>
+    </div>
+  );
+}
