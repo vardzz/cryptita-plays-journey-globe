@@ -1,3 +1,4 @@
+import { CalendarIcon } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -5,6 +6,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
+import { Calendar } from "@/components/ui/calendar";
 import {
   geocodePlaceName,
   isShortGoogleMapsUrl,
@@ -16,6 +18,29 @@ import type { EventFormat, GroupKind } from "../types";
 
 interface AddEventPanelProps {
   onClose: () => void;
+}
+
+function parseIsoDateLocal(iso: string): Date | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return undefined;
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+function formatIsoDateLocal(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function formatDisplayDate(iso: string): string {
+  const parsed = parseIsoDateLocal(iso);
+  if (!parsed) return iso;
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 export function AddEventPanel({ onClose }: AddEventPanelProps) {
@@ -44,14 +69,31 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
   const [shortLinkHint, setShortLinkHint] = useState(false);
   const [locating, setLocating] = useState(false);
   const [date, setDate] = useState(today);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [hostRole, setHostRole] = useState<string>("Speaker");
   const [sourceUrl, setSourceUrl] = useState("https://example.com/events/new");
   const [summary, setSummary] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const dateFieldRef = useRef<HTMLDivElement>(null);
+  const dateButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     titleInputRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (!calendarOpen) return;
+    function handleOutsideClick(e: MouseEvent) {
+      if (
+        dateFieldRef.current &&
+        !dateFieldRef.current.contains(e.target as Node)
+      ) {
+        setCalendarOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [calendarOpen]);
 
   useEffect(() => {
     if (pickedCoords) {
@@ -139,6 +181,11 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
   function handleKeyDown(e: KeyboardEvent<HTMLElement>) {
     if (e.key === "Escape") {
       e.stopPropagation();
+      if (calendarOpen) {
+        setCalendarOpen(false);
+        dateButtonRef.current?.focus();
+        return;
+      }
       stopPickingLocation();
       onClose();
     }
@@ -394,15 +441,53 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
         )}
 
         <div className="journey-field-row">
-          <div className="journey-field">
+          <div className="journey-field journey-field--date" ref={dateFieldRef}>
             <label htmlFor="journey-add-date">Date</label>
-            <input
+            <button
+              ref={dateButtonRef}
               id="journey-add-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
+              type="button"
+              className="journey-date-trigger"
+              aria-expanded={calendarOpen}
+              aria-haspopup="dialog"
+              onClick={() => setCalendarOpen((open) => !open)}
+            >
+              <span>{formatDisplayDate(date)}</span>
+              <CalendarIcon className="journey-date-trigger__icon" aria-hidden="true" />
+            </button>
+            {calendarOpen && (
+              <div
+                className="journey-calendar-popover"
+                role="dialog"
+                aria-label="Choose event date"
+              >
+                <Calendar
+                  mode="single"
+                  selected={parseIsoDateLocal(date)}
+                  defaultMonth={parseIsoDateLocal(date)}
+                  captionLayout="dropdown"
+                  onSelect={(selected) => {
+                    if (!selected) return;
+                    setDate(formatIsoDateLocal(selected));
+                    setCalendarOpen(false);
+                    dateButtonRef.current?.focus();
+                  }}
+                />
+                <div className="journey-calendar-popover__footer">
+                  <button
+                    type="button"
+                    className="journey-calendar-popover__today"
+                    onClick={() => {
+                      setDate(today);
+                      setCalendarOpen(false);
+                      dateButtonRef.current?.focus();
+                    }}
+                  >
+                    Today
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
           <div className="journey-field">
             <label htmlFor="journey-add-role">Host role</label>
