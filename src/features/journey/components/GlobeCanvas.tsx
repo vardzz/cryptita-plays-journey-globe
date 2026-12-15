@@ -32,32 +32,6 @@ const DEFAULT_CENTER: [number, number] = [115, 10];
 const DEFAULT_ZOOM = 2.3;
 const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 
-function buildArcGeoJson(pins: readonly JourneyPin[]): GeoJSON.FeatureCollection {
-  const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
-  for (let i = 0; i < pins.length - 1; i += 1) {
-    const a = pins[i];
-    const b = pins[i + 1];
-    const steps = 20;
-    const coords: [number, number][] = [];
-    for (let s = 0; s <= steps; s += 1) {
-      const t = s / steps;
-      coords.push([a.lng + (b.lng - a.lng) * t, a.lat + (b.lat - a.lat) * t]);
-    }
-    features.push({
-      type: "Feature",
-      properties: {},
-      geometry: {
-        type: "LineString",
-        coordinates: coords,
-      },
-    });
-  }
-  return {
-    type: "FeatureCollection",
-    features,
-  };
-}
-
 export default function GlobeCanvas() {
   const {
     pins,
@@ -160,24 +134,6 @@ export default function GlobeCanvas() {
 
     const onStyleLoad = () => {
       map.setProjection({ type: "globe" });
-
-      if (!map.getSource("journey-arcs")) {
-        map.addSource("journey-arcs", {
-          type: "geojson",
-          data: buildArcGeoJson(pins),
-        });
-        map.addLayer({
-          id: "journey-arcs-line",
-          type: "line",
-          source: "journey-arcs",
-          paint: {
-            "line-color": "#971ce6",
-            "line-width": 2,
-            "line-opacity": 0.65,
-            "line-dasharray": [2, 1.5],
-          },
-        });
-      }
       setMapLoaded(true);
     };
 
@@ -229,16 +185,6 @@ export default function GlobeCanvas() {
     if (!map) return;
     map.getCanvas().style.cursor = pickingLocation ? "crosshair" : "";
   }, [pickingLocation]);
-
-  // Update arcs when filtered pins change
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !mapLoaded) return;
-    const source = map.getSource("journey-arcs") as
-      | maplibregl.GeoJSONSource
-      | undefined;
-    source?.setData(buildArcGeoJson(pins));
-  }, [pins, mapLoaded]);
 
   // Reuse and update HTML pin markers in place (zero DOM churn on selection)
   useEffect(() => {
