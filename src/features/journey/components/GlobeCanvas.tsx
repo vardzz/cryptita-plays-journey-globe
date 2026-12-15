@@ -9,6 +9,7 @@ import { useJourney } from "../state/journey-context";
 import type { EventStatus, JourneyPin } from "../types";
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
+maplibregl.setMaxParallelImageRequests(12);
 
 interface PinDatum extends JourneyPin {
   status: EventStatus;
@@ -30,7 +31,7 @@ interface MarkerEntry {
 
 const DEFAULT_CENTER: [number, number] = [115, 10];
 const DEFAULT_ZOOM = 2.3;
-const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+const STYLE_URL = "https://tiles.openfreemap.org/styles/bright";
 
 export default function GlobeCanvas() {
   const {
@@ -119,20 +120,27 @@ export default function GlobeCanvas() {
       maxZoom: 20,
       pixelRatio:
         typeof window !== "undefined"
-          ? Math.min(window.devicePixelRatio || 1, 2)
+          ? Math.min(window.devicePixelRatio || 1, 1.5)
           : 1,
-      fadeDuration: 150,
+      fadeDuration: 0,
       maxTileCacheSize: 120,
       refreshExpiredTiles: false,
+      cancelPendingTileRequestsWhileZooming: true,
       attributionControl: false,
       dragRotate: true,
-      touchPitch: true,
+      touchPitch: false,
     });
 
     mapRef.current = map;
     const markers = markerMapRef.current;
 
     const onStyleLoad = () => {
+      const layers = map.getStyle()?.layers ?? [];
+      for (const layer of layers) {
+        if (layer.type === "fill-extrusion") {
+          map.removeLayer(layer.id);
+        }
+      }
       map.setProjection({ type: "globe" });
       setMapLoaded(true);
     };
@@ -295,24 +303,41 @@ export default function GlobeCanvas() {
 
     let rafId = 0;
     let isVisible = true;
+    let isReady = map.loaded();
     let lastTime = performance.now();
 
     const tick = (now: number) => {
-      const dt = Math.min(now - lastTime, 100);
-      lastTime = now;
+      if (hasInteractedRef.current) {
+        rafId = 0;
+        return;
+      }
 
-      if (
-        isVisible &&
-        !document.hidden &&
-        !hasInteractedRef.current &&
-        map.loaded() &&
-        map.getZoom() < 3.5 &&
-        !map.isMoving()
-      ) {
-        const center = map.getCenter();
-        map.setCenter([center.lng + (dt / 1000) * 2.4, center.lat]);
+      const elapsed = now - lastTime;
+      if (elapsed >= 32) {
+        const dt = Math.min(elapsed, 100);
+        lastTime = now;
+
+        if (
+          isReady &&
+          isVisible &&
+          !document.hidden &&
+          map.loaded() &&
+          map.getZoom() < 3.5 &&
+          !map.isMoving()
+        ) {
+          const center = map.getCenter();
+          map.setCenter([center.lng + (dt / 1000) * 2.4, center.lat]);
+        }
       }
       rafId = window.requestAnimationFrame(tick);
+    };
+
+    const startRotation = () => {
+      isReady = true;
+      if (!rafId && !hasInteractedRef.current) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
     };
 
     const observer =
@@ -326,10 +351,15 @@ export default function GlobeCanvas() {
         : null;
 
     observer?.observe(el);
-    rafId = window.requestAnimationFrame(tick);
+    if (isReady) {
+      startRotation();
+    } else {
+      map.once("idle", startRotation);
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      map.off("idle", startRotation);
+      if (rafId) window.cancelAnimationFrame(rafId);
       observer?.disconnect();
     };
   }, [mapLoaded, reducedMotion]);
