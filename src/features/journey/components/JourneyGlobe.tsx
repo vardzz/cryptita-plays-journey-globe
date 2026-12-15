@@ -195,37 +195,37 @@ export function JourneyGlobe() {
             <MotionToggle />
           </div>
           </div>
-
-          <ul className="journey-legend" aria-label="Map legend">
-            <li className="journey-legend__item">
-              <span
-                className="journey-legend__symbol journey-legend__symbol--upcoming"
-                aria-hidden="true"
-              />
-              <span>Upcoming</span>
-            </li>
-            <li className="journey-legend__item">
-              <span
-                className="journey-legend__symbol journey-legend__symbol--live"
-                aria-hidden="true"
-              />
-              <span>Happening now</span>
-            </li>
-            <li className="journey-legend__item">
-              <span
-                className="journey-legend__symbol journey-legend__symbol--past"
-                aria-hidden="true"
-              />
-              <span>Past</span>
-            </li>
-            <li className="journey-legend__item">
-              <span className="journey-legend__count" aria-hidden="true">
-                3
-              </span>
-              <span>Campus count</span>
-            </li>
-          </ul>
         </div>
+
+        <ul className="journey-legend" aria-label="Map legend">
+          <li className="journey-legend__item">
+            <span
+              className="journey-legend__symbol journey-legend__symbol--upcoming"
+              aria-hidden="true"
+            />
+            <span>Upcoming</span>
+          </li>
+          <li className="journey-legend__item">
+            <span
+              className="journey-legend__symbol journey-legend__symbol--live"
+              aria-hidden="true"
+            />
+            <span>Happening now</span>
+          </li>
+          <li className="journey-legend__item">
+            <span
+              className="journey-legend__symbol journey-legend__symbol--past"
+              aria-hidden="true"
+            />
+            <span>Past</span>
+          </li>
+          <li className="journey-legend__item">
+            <span className="journey-legend__count" aria-hidden="true">
+              3
+            </span>
+            <span>Campus count</span>
+          </li>
+        </ul>
       </div>
     </div>
   );
