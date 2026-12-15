@@ -29,7 +29,6 @@ test.describe("WD3 Journey Globe", () => {
       hasText: "3",
     });
     await expect(uplbPin).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: "Pause motion" }).click();
     await uplbPin.click();
 
     const handsOnBtn = page.getByRole("button", { name: /hands-on session/i });

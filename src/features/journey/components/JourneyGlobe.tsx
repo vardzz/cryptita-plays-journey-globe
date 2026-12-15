@@ -7,7 +7,6 @@ import {
 } from "react";
 import { useWebGLSupport } from "../hooks/useWebGLSupport";
 import { useJourney } from "../state/journey-context";
-import { MotionToggle } from "./MotionToggle";
 
 const GlobeCanvas = lazy(() => import("./GlobeCanvas"));
 
@@ -192,7 +191,6 @@ export function JourneyGlobe() {
                 OpenStreetMap contributors
               </a>
             </p>
-            <MotionToggle />
           </div>
           </div>
         </div>
