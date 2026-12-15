@@ -112,30 +112,35 @@
   min-height: 0;
 }
 
-/* Segmented controls on light paper */
+/* Segmented controls — crisp editorial track */
 .journey-segmented {
   display: inline-flex;
   flex-wrap: nowrap;
-  gap: 4px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background-color: var(--paper);
+  border: 1px solid var(--line);
   flex-shrink: 0;
 }
 
 .journey-segmented__btn {
   min-height: 44px;
   padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background-color: var(--paper-bright);
-  color: var(--ink);
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--muted);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 200ms var(--ease-out),
-    color 200ms var(--ease-out),
-    border-color 200ms var(--ease-out);
+    background-color 180ms var(--ease-out),
+    color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
 }
 
 .journey-segmented__btn--icon {
@@ -148,14 +153,15 @@
 }
 
 .journey-segmented__btn:hover:not(:disabled) {
-  border-color: rgba(151, 28, 230, 0.45);
-  background-color: var(--lilac);
+  color: var(--ink);
+  background-color: rgba(255, 253, 250, 0.6);
 }
 
 .journey-segmented__btn[aria-pressed="true"] {
-  background-color: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+  background-color: var(--paper-bright);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(23, 19, 29, 0.08);
 }
 
 .journey-segmented__btn:disabled {
