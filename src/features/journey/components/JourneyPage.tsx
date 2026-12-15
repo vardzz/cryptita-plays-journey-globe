@@ -37,24 +37,22 @@ function JourneyShell() {
         >
           <header className="journey-sidebar__header">
             <div className="journey-sidebar__top">
-              <div>
-                <div className="journey-sidebar__title-row">
-                  <h1 id="journey-page-title" className="journey-sidebar__title">
-                    Events
-                  </h1>
-                  <span className="journey-sidebar__count">
-                    {events.length} events
-                  </span>
-                </div>
-                <p className="journey-sidebar__subtitle">
-                  Explore our learning experiences around the world.
-                </p>
+              <div className="journey-sidebar__title-row">
+                <h1 id="journey-page-title" className="journey-sidebar__title">
+                  Events
+                </h1>
+                <span className="journey-sidebar__count">
+                  {events.length} events
+                </span>
               </div>
-              <ViewToggle />
+              <p className="journey-sidebar__subtitle">
+                Explore our learning experiences around the world.
+              </p>
             </div>
 
-            <div className="journey-sidebar__filters">
+            <div className="journey-sidebar__controls">
               <StatusFilter />
+              <ViewToggle />
             </div>
           </header>
 

@@ -51,20 +51,18 @@
 }
 
 .journey-sidebar__header {
-  padding: 24px 22px 16px;
+  padding: 20px 18px 14px;
   border-bottom: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   flex-shrink: 0;
 }
 
 .journey-sidebar__top {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .journey-sidebar__title-row {
@@ -89,19 +87,27 @@
 }
 
 .journey-sidebar__subtitle {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 13px;
   color: var(--muted);
 }
 
-.journey-sidebar__filters {
+.journey-sidebar__controls {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.journey-sidebar__controls::-webkit-scrollbar {
+  display: none;
 }
 
 .journey-sidebar__body {
-  padding: 16px 22px 24px;
+  padding: 16px 18px 24px;
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -109,20 +115,22 @@
 /* Segmented controls on light paper */
 .journey-segmented {
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .journey-segmented__btn {
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 11px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background-color: var(--paper-bright);
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 200ms var(--ease-out),
