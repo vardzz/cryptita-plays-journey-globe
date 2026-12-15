@@ -26,6 +26,7 @@ import {
   type GlobeCommand,
   type JourneyContextValue,
   type JourneyViewMode,
+  type NewEventInput,
   type SelectionSource,
 } from "./journey-context";
 
@@ -52,7 +53,8 @@ type JourneyAction =
       clearSelected: boolean;
     }
   | { type: "setView"; view: JourneyViewMode }
-  | { type: "toggleMotion" };
+  | { type: "toggleMotion" }
+  | { type: "announce"; announcement: string };
 
 function journeyReducer(
   state: JourneyState,
@@ -93,6 +95,11 @@ function journeyReducer(
         ...state,
         motionPaused: !state.motionPaused,
       };
+    case "announce":
+      return {
+        ...state,
+        liveAnnouncement: action.announcement,
+      };
   }
 }
 
@@ -100,6 +107,14 @@ function isGlobeForcedOff(search: string): boolean {
   if (!search) return false;
   const params = new URLSearchParams(search);
   return params.get("globe") === "off";
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 export interface JourneyProviderProps {
@@ -123,9 +138,15 @@ export function JourneyProvider({
   const forcedListOnly = isGlobeForcedOff(search);
   const today = useMemo(() => getManilaToday(search), [search]);
 
+  const [groups, setGroups] = useState<JourneyGroup[]>(() => [...initialGroups]);
+  const [venues, setVenues] = useState<JourneyVenue[]>(() => [...initialVenues]);
+  const [rawEvents, setRawEvents] = useState<JourneyEvent[]>(() => [
+    ...initialEvents,
+  ]);
+
   const validEvents = useMemo(
-    () => getValidEvents(initialEvents, initialGroups, initialVenues),
-    [initialEvents, initialGroups, initialVenues],
+    () => getValidEvents(rawEvents, groups, venues),
+    [rawEvents, groups, venues],
   );
 
   const [state, dispatch] = useReducer(journeyReducer, {
@@ -138,22 +159,22 @@ export function JourneyProvider({
   });
 
   const groupMap = useMemo(
-    () => new Map(initialGroups.map((g) => [g.id, g])),
-    [initialGroups],
+    () => new Map(groups.map((g) => [g.id, g])),
+    [groups],
   );
   const venueMap = useMemo(
-    () => new Map(initialVenues.map((v) => [v.id, v])),
-    [initialVenues],
+    () => new Map(venues.map((v) => [v.id, v])),
+    [venues],
   );
 
   const groupedSections = useMemo(
-    () => groupEvents(validEvents, initialGroups, state.filter, today),
-    [validEvents, initialGroups, state.filter, today],
+    () => groupEvents(validEvents, groups, state.filter, today),
+    [validEvents, groups, state.filter, today],
   );
 
   const pins = useMemo(
-    () => buildPins(validEvents, initialVenues, state.filter, today),
-    [validEvents, initialVenues, state.filter, today],
+    () => buildPins(validEvents, venues, state.filter, today),
+    [validEvents, venues, state.filter, today],
   );
 
   const pinCountByVenue = useMemo(
@@ -239,6 +260,11 @@ export function JourneyProvider({
     seq: number;
   } | null>(null);
   const [globeZoomedIn, setGlobeZoomedIn] = useState(false);
+  const [pickingLocation, setPickingLocation] = useState(false);
+  const [pickedCoords, setPickedCoords] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
 
   const triggerGlobeCommand = useCallback((type: GlobeCommand) => {
     setGlobeCommand((prev) => ({ type, seq: (prev?.seq ?? 0) + 1 }));
@@ -247,6 +273,132 @@ export function JourneyProvider({
   const toggleMotion = useCallback(() => {
     dispatch({ type: "toggleMotion" });
   }, []);
+
+  const startPickingLocation = useCallback(() => {
+    setPickingLocation(true);
+  }, []);
+
+  const stopPickingLocation = useCallback(() => {
+    setPickingLocation(false);
+  }, []);
+
+  const addEvent = useCallback(
+    (input: NewEventInput): JourneyEvent | null => {
+      const title = input.title.trim();
+      const locationLabel = input.locationLabel.trim();
+      const sourceUrl = input.sourceUrl.trim();
+      if (!title || !locationLabel || !sourceUrl.startsWith("https://")) {
+        return null;
+      }
+
+      let resolvedGroupId = input.groupId;
+      let nextGroups = groups;
+      if (resolvedGroupId === "__new__") {
+        const groupName = input.newGroupName?.trim();
+        if (!groupName) return null;
+        const baseGroupId = slugify(groupName) || "group";
+        let candidateGroupId = baseGroupId;
+        let suffix = 2;
+        while (nextGroups.some((g) => g.id === candidateGroupId)) {
+          candidateGroupId = `${baseGroupId}-${suffix}`;
+          suffix += 1;
+        }
+        const newGroup: JourneyGroup = {
+          id: candidateGroupId,
+          name: groupName,
+          kind:
+            input.format === "online"
+              ? "online"
+              : (input.newGroupKind ?? "community"),
+        };
+        nextGroups = [...groups, newGroup];
+        resolvedGroupId = candidateGroupId;
+      }
+
+      let resolvedVenueId: string | null = null;
+      let nextVenues = venues;
+
+      if (input.format === "in-person") {
+        if (input.venueId && input.venueId !== "__new__") {
+          resolvedVenueId = input.venueId;
+        } else {
+          const lat = input.lat;
+          const lng = input.lng;
+          if (
+            lat === undefined ||
+            lng === undefined ||
+            !Number.isFinite(lat) ||
+            lat < -90 ||
+            lat > 90 ||
+            !Number.isFinite(lng) ||
+            lng < -180 ||
+            lng > 180
+          ) {
+            return null;
+          }
+          const venueName = input.newVenueName?.trim() || locationLabel;
+          const baseVenueId = slugify(venueName) || "venue";
+          let candidateVenueId = baseVenueId;
+          let suffix = 2;
+          while (nextVenues.some((v) => v.id === candidateVenueId)) {
+            candidateVenueId = `${baseVenueId}-${suffix}`;
+            suffix += 1;
+          }
+          const newVenue: JourneyVenue = {
+            id: candidateVenueId,
+            name: venueName,
+            city: input.newVenueCity?.trim() || locationLabel,
+            country: input.newVenueCountry?.trim() || "",
+            lat,
+            lng,
+          };
+          nextVenues = [...venues, newVenue];
+          resolvedVenueId = candidateVenueId;
+        }
+      }
+
+      const baseId = slugify(title) || "event";
+      let candidateId = baseId;
+      let suffix = 2;
+      while (rawEvents.some((e) => e.id === candidateId)) {
+        candidateId = `${baseId}-${suffix}`;
+        suffix += 1;
+      }
+
+      const newEvent: JourneyEvent = {
+        id: candidateId,
+        title,
+        groupId: resolvedGroupId,
+        format: input.format,
+        venueId: input.format === "online" ? null : resolvedVenueId,
+        date: input.date,
+        hostRole: input.hostRole,
+        locationLabel,
+        sourceUrl,
+        summary: input.summary?.trim() || undefined,
+        isMock: true,
+      };
+
+      const check = getValidEvents([newEvent], nextGroups, nextVenues);
+      if (check.length === 0) return null;
+
+      setGroups(nextGroups);
+      setVenues(nextVenues);
+      setRawEvents((prev) => [...prev, newEvent]);
+      setPickingLocation(false);
+      setPickedCoords(null);
+
+      dispatch({
+        type: "selectEvent",
+        id: newEvent.id,
+        source: "list",
+        announcement: `Added event: ${newEvent.title}, ${newEvent.locationLabel}.`,
+      });
+
+      return newEvent;
+    },
+    [groups, venues, rawEvents],
+  );
 
   const getVenueById = useCallback(
     (venueId: string | null) =>
@@ -268,8 +420,8 @@ export function JourneyProvider({
   const value = useMemo<JourneyContextValue>(
     () => ({
       today,
-      groups: initialGroups,
-      venues: initialVenues,
+      groups,
+      venues,
       events: validEvents,
       groupedSections,
       pins,
@@ -292,14 +444,20 @@ export function JourneyProvider({
       triggerGlobeCommand,
       globeZoomedIn,
       setGlobeZoomedIn,
+      pickingLocation,
+      pickedCoords,
+      startPickingLocation,
+      stopPickingLocation,
+      setPickedCoords,
+      addEvent,
       getVenueById,
       getGroupById,
       getVenueEventCount,
     }),
     [
       today,
-      initialGroups,
-      initialVenues,
+      groups,
+      venues,
       validEvents,
       groupedSections,
       pins,
@@ -321,7 +479,11 @@ export function JourneyProvider({
       globeCommand,
       triggerGlobeCommand,
       globeZoomedIn,
-      setGlobeZoomedIn,
+      pickingLocation,
+      pickedCoords,
+      startPickingLocation,
+      stopPickingLocation,
+      addEvent,
       getVenueById,
       getGroupById,
       getVenueEventCount,
