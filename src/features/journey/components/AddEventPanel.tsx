@@ -121,10 +121,6 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
       setPickedCoords(null);
       setCoords(null);
       setShortLinkHint(false);
-      if (!locationLabel.trim()) setLocationLabel("Online (Zoom)");
-      if (!groupName.trim()) setGroupName("Cryptita Online");
-    } else if (locationLabel === "Online (Zoom)") {
-      setLocationLabel("");
     }
   }
 
