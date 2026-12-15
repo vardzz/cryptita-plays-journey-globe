@@ -14,14 +14,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@types/topojson-client": "^3.1.5",
+    "maplibre-gl": "^6.22.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-globe.gl": "^2.38.0",
-    "react-router-dom": "^7.5.0",
-    "three": "^0.187.0",
-    "topojson-client": "^3.1.0",
-    "world-atlas": "^2.0.2"
+    "react-router-dom": "^7.5.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
