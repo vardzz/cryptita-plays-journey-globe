@@ -62,6 +62,7 @@ export function JourneyGlobe() {
   const webglSupported = useWebGLSupport();
   const { triggerGlobeCommand, globeZoomedIn } = useJourney();
   const [globeFailed, setGlobeFailed] = useState(false);
+  const [attrOpen, setAttrOpen] = useState(false);
 
   if (!webglSupported || globeFailed) {
     return <GlobeFallbackNote />;
@@ -164,34 +165,37 @@ export function JourneyGlobe() {
                 </svg>
               </button>
             </div>
-
-            <div className="journey-globe-right-controls">
-            <p className="journey-tile-attribution">
-              <a
-                href="https://maplibre.org/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                MapLibre
-              </a>{" "}
-              ·{" "}
-              <a
-                href="https://openfreemap.org/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                OpenFreeMap
-              </a>{" "}
-              ©{" "}
-              <a
-                href="https://www.openstreetmap.org/copyright"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                OpenStreetMap contributors
-              </a>
-            </p>
           </div>
+
+          <div className="journey-attribution">
+            {attrOpen && (
+              <p className="journey-tile-attribution" role="note">
+                <a
+                  href="https://openfreemap.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  OpenFreeMap
+                </a>{" "}
+                ©{" "}
+                <a
+                  href="https://www.openstreetmap.org/copyright"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  OpenStreetMap contributors
+                </a>
+              </p>
+            )}
+            <button
+              type="button"
+              className="journey-attribution__btn"
+              aria-expanded={attrOpen}
+              aria-label="Map attribution"
+              onClick={() => setAttrOpen((prev) => !prev)}
+            >
+              i
+            </button>
           </div>
         </div>
 
