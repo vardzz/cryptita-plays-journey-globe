@@ -60,7 +60,12 @@ export function GlobeFallbackNote() {
 
 export function JourneyGlobe() {
   const webglSupported = useWebGLSupport();
-  const { triggerGlobeCommand, globeZoomedIn } = useJourney();
+  const {
+    triggerGlobeCommand,
+    globeZoomedIn,
+    pickingLocation,
+    stopPickingLocation,
+  } = useJourney();
   const [globeFailed, setGlobeFailed] = useState(false);
   const [attrOpen, setAttrOpen] = useState(false);
 
@@ -112,6 +117,15 @@ export function JourneyGlobe() {
             </Suspense>
           </GlobeErrorBoundary>
         </div>
+
+        {pickingLocation && (
+          <div className="journey-pick-banner" role="status">
+            <span>Click anywhere on the map to set the pin location.</span>
+            <button type="button" onClick={stopPickingLocation}>
+              Cancel
+            </button>
+          </div>
+        )}
 
         <div className="journey-globe-overlay">
           <div className="journey-globe-dock">

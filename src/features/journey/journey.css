@@ -1080,3 +1080,197 @@
   font-weight: 600;
   text-decoration: underline;
 }
+
+/* Add Event trigger, panel, and map-pick banner */
+.journey-sidebar__title-row {
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.journey-sidebar__heading-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.journey-add-trigger {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 0;
+  background-color: var(--violet);
+  color: var(--paper-bright);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 180ms var(--ease-out);
+}
+
+.journey-add-trigger:hover {
+  background-color: var(--violet-deep);
+}
+
+.journey-add-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.journey-add-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.journey-add-panel__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.journey-add-panel__close {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background-color: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.journey-add-panel__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: #fdecef;
+  border: 1px solid #d9304f;
+  color: #8b1128;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.journey-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.journey-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.journey-field label,
+.journey-field__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.journey-field input,
+.journey-field select,
+.journey-field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background-color: var(--paper-bright);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.journey-field textarea {
+  min-height: 68px;
+  resize: vertical;
+}
+
+.journey-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.journey-coords-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.journey-pick-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background-color: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.journey-pick-btn[aria-pressed="true"] {
+  border-color: var(--violet);
+  background-color: var(--lilac);
+  color: var(--violet-deep);
+}
+
+.journey-add-submit {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background-color: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.journey-add-submit:hover {
+  background-color: var(--violet-deep);
+}
+
+.journey-pick-banner {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background-color: rgba(23, 19, 29, 0.92);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgba(23, 19, 29, 0.25);
+}
+
+.journey-pick-banner button {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line-light);
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}

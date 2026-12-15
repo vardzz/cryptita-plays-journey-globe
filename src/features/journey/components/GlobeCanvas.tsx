@@ -68,6 +68,9 @@ export default function GlobeCanvas() {
     getVenueById,
     globeCommand,
     setGlobeZoomedIn,
+    pickingLocation,
+    setPickedCoords,
+    stopPickingLocation,
   } = useJourney();
   const reducedMotion = useReducedMotion();
 
@@ -76,6 +79,8 @@ export default function GlobeCanvas() {
   const markerMapRef = useRef<Map<string, MarkerEntry>>(new Map());
   const selectVenueRef = useRef(selectVenue);
   selectVenueRef.current = selectVenue;
+  const pickingRef = useRef(pickingLocation);
+  pickingRef.current = pickingLocation;
 
   const hasInteractedRef = useRef(false);
   const lastCommandSeqRef = useRef(0);
@@ -184,11 +189,21 @@ export default function GlobeCanvas() {
       hasInteractedRef.current = true;
     };
 
+    const onMapClick = (e: maplibregl.MapMouseEvent) => {
+      if (!pickingRef.current) return;
+      setPickedCoords({
+        lat: Number(e.lngLat.lat.toFixed(4)),
+        lng: Number(e.lngLat.lng.toFixed(4)),
+      });
+      stopPickingLocation();
+    };
+
     map.on("style.load", onStyleLoad);
     map.on("zoom", onZoom);
     map.on("mousedown", stopRotation);
     map.on("touchstart", stopRotation);
     map.on("wheel", stopRotation);
+    map.on("click", onMapClick);
 
     return () => {
       map.off("style.load", onStyleLoad);
@@ -196,6 +211,7 @@ export default function GlobeCanvas() {
       map.off("mousedown", stopRotation);
       map.off("touchstart", stopRotation);
       map.off("wheel", stopRotation);
+      map.off("click", onMapClick);
       for (const entry of markers.values()) {
         entry.marker.remove();
       }
@@ -206,6 +222,13 @@ export default function GlobeCanvas() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setGlobeZoomedIn]);
+
+  // Update cursor when picking coordinates on map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.getCanvas().style.cursor = pickingLocation ? "crosshair" : "";
+  }, [pickingLocation]);
 
   // Update arcs when filtered pins change
   useEffect(() => {
