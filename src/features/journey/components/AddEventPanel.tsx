@@ -12,19 +12,11 @@ import {
   type Coordinates,
 } from "../locationParser";
 import { useJourney } from "../state/journey-context";
-import type { EventFormat, GroupKind, HostRole } from "../types";
+import type { EventFormat, GroupKind } from "../types";
 
 interface AddEventPanelProps {
   onClose: () => void;
 }
-
-const ROLE_SUGGESTIONS: HostRole[] = [
-  "Speaker",
-  "Organizer",
-  "Facilitator",
-  "Mentor",
-  "Partner",
-];
 
 export function AddEventPanel({ onClose }: AddEventPanelProps) {
   const {
@@ -297,17 +289,11 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
           <input
             id="journey-add-group"
             type="text"
-            list="journey-group-suggestions"
             value={groupName}
             onChange={(e) => setGroupName(e.target.value)}
             placeholder="Enter the host university or community name"
             required
           />
-          <datalist id="journey-group-suggestions">
-            {groups.map((g) => (
-              <option key={g.id} value={g.name} />
-            ))}
-          </datalist>
         </div>
 
         {format === "in-person" && !matchedGroup && (
@@ -423,17 +409,11 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
             <input
               id="journey-add-role"
               type="text"
-              list="journey-role-suggestions"
               value={hostRole}
               onChange={(e) => setHostRole(e.target.value)}
               placeholder="Enter your role (Host, Speaker, Partner, Facilitator)"
               required
             />
-            <datalist id="journey-role-suggestions">
-              {ROLE_SUGGESTIONS.map((role) => (
-                <option key={role} value={role} />
-              ))}
-            </datalist>
           </div>
         </div>
 
