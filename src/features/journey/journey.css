@@ -575,15 +575,12 @@
   visibility: hidden;
 }
 
-.journey-brand__mark {
-  color: var(--violet);
-}
-
-.journey-brand__text {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.04em;
+.journey-brand__banner {
+  display: block;
+  height: 36px;
+  width: auto;
+  max-width: 220px;
+  object-fit: contain;
 }
 
 .journey-globe-intro {
@@ -937,6 +934,11 @@
   .journey-brand {
     top: 28px;
     left: 34px;
+  }
+
+  .journey-brand__banner {
+    height: 44px;
+    max-width: 260px;
   }
 
   .journey-globe-intro {
