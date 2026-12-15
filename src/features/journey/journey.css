@@ -138,6 +138,15 @@
     border-color 200ms var(--ease-out);
 }
 
+.journey-segmented__btn--icon {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .journey-segmented__btn:hover:not(:disabled) {
   border-color: rgba(151, 28, 230, 0.45);
   background-color: var(--lilac);
