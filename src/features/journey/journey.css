@@ -774,7 +774,6 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transform: translate(-50%, -50%);
 }
 
 .journey-pin > * {
@@ -813,8 +812,8 @@
 }
 
 .journey-pin[data-status="past"] .journey-pin__dot {
-  background-color: transparent;
-  border: 2px solid var(--lilac-deep);
+  background-color: rgba(248, 245, 240, 0.85);
+  border: 2px solid var(--ink);
 }
 
 .journey-pin:hover .journey-pin__dot {

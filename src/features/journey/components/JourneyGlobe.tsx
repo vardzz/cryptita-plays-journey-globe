@@ -168,7 +168,22 @@ export function JourneyGlobe() {
 
             <div className="journey-globe-right-controls">
             <p className="journey-tile-attribution">
-              Map tiles ©{" "}
+              <a
+                href="https://maplibre.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                MapLibre
+              </a>{" "}
+              ·{" "}
+              <a
+                href="https://openfreemap.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                OpenFreeMap
+              </a>{" "}
+              ©{" "}
               <a
                 href="https://www.openstreetmap.org/copyright"
                 target="_blank"
