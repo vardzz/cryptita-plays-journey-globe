@@ -177,7 +177,7 @@ export default function GlobeCanvas() {
     };
 
     const onZoom = () => {
-      setGlobeZoomedIn(map.getZoom() >= 3.2);
+      setGlobeZoomedIn(map.getZoom() >= 2.65);
     };
 
     const stopRotation = () => {
