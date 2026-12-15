@@ -1,4 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
+import {
+  geocodePlaceName,
+  isShortGoogleMapsUrl,
+  parseGoogleMapsLocation,
+  type Coordinates,
+} from "../locationParser";
 import { useJourney } from "../state/journey-context";
 import type { EventFormat, GroupKind, HostRole } from "../types";
 
@@ -6,7 +18,7 @@ interface AddEventPanelProps {
   onClose: () => void;
 }
 
-const HOST_ROLES: HostRole[] = [
+const ROLE_SUGGESTIONS: HostRole[] = [
   "Speaker",
   "Organizer",
   "Facilitator",
@@ -32,15 +44,15 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
 
   const [title, setTitle] = useState("");
   const [format, setFormat] = useState<EventFormat>("in-person");
-  const [groupId, setGroupId] = useState<string>(groups[0]?.id ?? "__new__");
-  const [newGroupName, setNewGroupName] = useState("");
-  const [newGroupKind, setNewGroupKind] = useState<GroupKind>("university");
-  const [venueId, setVenueId] = useState<string>("__new__");
+  const [groupName, setGroupName] = useState("");
+  const [groupKind, setGroupKind] = useState<GroupKind>("university");
   const [locationLabel, setLocationLabel] = useState("");
-  const [latText, setLatText] = useState("");
-  const [lngText, setLngText] = useState("");
+  const [mapsLink, setMapsLink] = useState("");
+  const [coords, setCoords] = useState<Coordinates | null>(null);
+  const [shortLinkHint, setShortLinkHint] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [date, setDate] = useState(today);
-  const [hostRole, setHostRole] = useState<HostRole>("Speaker");
+  const [hostRole, setHostRole] = useState<string>("Speaker");
   const [sourceUrl, setSourceUrl] = useState("https://example.com/events/new");
   const [summary, setSummary] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,11 +64,20 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
   useEffect(() => {
     if (pickedCoords) {
       setFormat("in-person");
-      setVenueId("__new__");
-      setLatText(String(pickedCoords.lat));
-      setLngText(String(pickedCoords.lng));
+      setCoords(pickedCoords);
+      setShortLinkHint(false);
+      setError(null);
     }
   }, [pickedCoords]);
+
+  const matchedGroup = groups.find((g) => {
+    const query = groupName.trim().toLowerCase();
+    if (!query) return false;
+    return (
+      g.name.toLowerCase() === query ||
+      g.shortName?.toLowerCase() === query
+    );
+  });
 
   function handleFormatChange(nextFormat: EventFormat) {
     setFormat(nextFormat);
@@ -64,22 +85,62 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
     if (nextFormat === "online") {
       stopPickingLocation();
       setPickedCoords(null);
-      if (!locationLabel) setLocationLabel("Online (Zoom)");
-      const onlineGroup = groups.find((g) => g.kind === "online");
-      if (onlineGroup) setGroupId(onlineGroup.id);
+      setCoords(null);
+      setShortLinkHint(false);
+      if (!locationLabel.trim()) setLocationLabel("Online (Zoom)");
+      if (!groupName.trim()) setGroupName("Cryptita Online");
     } else if (locationLabel === "Online (Zoom)") {
       setLocationLabel("");
     }
   }
 
-  function handleVenueChange(nextVenueId: string) {
-    setVenueId(nextVenueId);
-    if (nextVenueId !== "__new__") {
-      const v = venues.find((item) => item.id === nextVenueId);
-      if (v && !locationLabel) {
-        setLocationLabel(v.country ? `${v.city}, ${v.country}` : v.city);
-      }
-      stopPickingLocation();
+  function handleMapsLinkChange(value: string) {
+    setMapsLink(value);
+    setError(null);
+
+    if (isShortGoogleMapsUrl(value)) {
+      setShortLinkHint(true);
+      return;
+    }
+
+    setShortLinkHint(false);
+    const parsed = parseGoogleMapsLocation(value);
+    if (parsed) {
+      setCoords(parsed);
+    }
+  }
+
+  async function handleFindFromLocation() {
+    const query = locationLabel.trim();
+    if (!query) {
+      setError("Type a location or campus name first.");
+      return;
+    }
+
+    // Check existing venues first for instant offline match
+    const localMatch = venues.find(
+      (v) =>
+        query.toLowerCase().includes(v.name.toLowerCase()) ||
+        query.toLowerCase().includes(v.city.toLowerCase()),
+    );
+    if (localMatch) {
+      setCoords({ lat: localMatch.lat, lng: localMatch.lng });
+      setError(null);
+      return;
+    }
+
+    setLocating(true);
+    setError(null);
+    const result = await geocodePlaceName(query);
+    setLocating(false);
+
+    if (result) {
+      setCoords({ lat: result.lat, lng: result.lng });
+      setShortLinkHint(false);
+    } else {
+      setError(
+        "Could not find that place automatically. Try pasting the full google.com/maps/... link or click Pick on map.",
+      );
     }
   }
 
@@ -91,7 +152,7 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
     }
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
 
@@ -100,16 +161,20 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
       return;
     }
 
-    if (groupId === "__new__" && !newGroupName.trim()) {
+    if (!groupName.trim()) {
       setError("Please enter a university or community name.");
       return;
     }
 
     const resolvedLocation =
-      locationLabel.trim() ||
-      (format === "online" ? "Online (Zoom)" : "");
+      locationLabel.trim() || (format === "online" ? "Online (Zoom)" : "");
     if (!resolvedLocation) {
       setError("Please enter the event location.");
+      return;
+    }
+
+    if (!hostRole.trim()) {
+      setError("Please enter the host's role.");
       return;
     }
 
@@ -118,23 +183,23 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
       return;
     }
 
-    let parsedLat: number | undefined;
-    let parsedLng: number | undefined;
-    if (format === "in-person" && venueId === "__new__") {
-      parsedLat = Number(latText);
-      parsedLng = Number(lngText);
-      if (
-        latText.trim() === "" ||
-        lngText.trim() === "" ||
-        !Number.isFinite(parsedLat) ||
-        parsedLat < -90 ||
-        parsedLat > 90 ||
-        !Number.isFinite(parsedLng) ||
-        parsedLng < -180 ||
-        parsedLng > 180
-      ) {
+    let resolvedCoords = coords;
+    if (format === "in-person" && !resolvedCoords) {
+      const fromLink = parseGoogleMapsLocation(mapsLink);
+      if (fromLink) {
+        resolvedCoords = fromLink;
+      } else {
+        setLocating(true);
+        const geocoded = await geocodePlaceName(resolvedLocation);
+        setLocating(false);
+        if (geocoded) {
+          resolvedCoords = { lat: geocoded.lat, lng: geocoded.lng };
+        }
+      }
+
+      if (!resolvedCoords) {
         setError(
-          "Enter valid latitude (-90 to 90) and longitude (-180 to 180), or pick a location on the map.",
+          "Could not pin that location yet. Paste a full google.com/maps/... URL or click Pick on map.",
         );
         return;
       }
@@ -143,15 +208,15 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
     const created = addEvent({
       title,
       format,
-      groupId,
-      newGroupName,
-      newGroupKind,
-      venueId: format === "online" ? null : venueId,
+      groupId: matchedGroup ? matchedGroup.id : "__new__",
+      newGroupName: matchedGroup ? undefined : groupName,
+      newGroupKind: format === "online" ? "online" : groupKind,
+      venueId: format === "online" ? null : "__new__",
       newVenueName: resolvedLocation,
-      lat: parsedLat,
-      lng: parsedLng,
+      lat: format === "online" ? undefined : resolvedCoords?.lat,
+      lng: format === "online" ? undefined : resolvedCoords?.lng,
       date,
-      hostRole,
+      hostRole: hostRole.trim(),
       locationLabel: resolvedLocation,
       sourceUrl,
       summary,
@@ -200,7 +265,7 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Campus Web3 Workshop"
+            placeholder="e.g. Pamantasan ng Cabuyao Web3 Talk"
             required
           />
         </div>
@@ -229,63 +294,43 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
 
         <div className="journey-field">
           <label htmlFor="journey-add-group">University or community</label>
-          <select
+          <input
             id="journey-add-group"
-            value={groupId}
-            onChange={(e) => setGroupId(e.target.value)}
-          >
+            type="text"
+            list="journey-group-suggestions"
+            value={groupName}
+            onChange={(e) => setGroupName(e.target.value)}
+            placeholder="Type a university or community name"
+            required
+          />
+          <datalist id="journey-group-suggestions">
             {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
+              <option key={g.id} value={g.name} />
             ))}
-            <option value="__new__">+ New university or community</option>
-          </select>
+          </datalist>
         </div>
 
-        {groupId === "__new__" && (
-          <div className="journey-field-row">
-            <div className="journey-field">
-              <label htmlFor="journey-add-group-name">Group name</label>
-              <input
-                id="journey-add-group-name"
-                type="text"
-                value={newGroupName}
-                onChange={(e) => setNewGroupName(e.target.value)}
-                placeholder="e.g. Ateneo Blockchain Club"
-              />
-            </div>
-            {format === "in-person" && (
-              <div className="journey-field">
-                <label htmlFor="journey-add-group-kind">Kind</label>
-                <select
-                  id="journey-add-group-kind"
-                  value={newGroupKind}
-                  onChange={(e) => setNewGroupKind(e.target.value as GroupKind)}
-                >
-                  <option value="university">University</option>
-                  <option value="community">Community</option>
-                </select>
-              </div>
-            )}
-          </div>
-        )}
-
-        {format === "in-person" && (
+        {format === "in-person" && !matchedGroup && (
           <div className="journey-field">
-            <label htmlFor="journey-add-venue">Map pin</label>
-            <select
-              id="journey-add-venue"
-              value={venueId}
-              onChange={(e) => handleVenueChange(e.target.value)}
-            >
-              <option value="__new__">New pin (enter or pick coordinates)</option>
-              {venues.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name} ({v.city})
-                </option>
-              ))}
-            </select>
+            <span className="journey-field__label">Group type</span>
+            <div className="journey-segmented">
+              <button
+                type="button"
+                className="journey-segmented__btn"
+                aria-pressed={groupKind === "university"}
+                onClick={() => setGroupKind("university")}
+              >
+                University
+              </button>
+              <button
+                type="button"
+                className="journey-segmented__btn"
+                aria-pressed={groupKind === "community"}
+                onClick={() => setGroupKind("community")}
+              >
+                Community
+              </button>
+            </div>
           </div>
         )}
 
@@ -299,53 +344,65 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
             placeholder={
               format === "online"
                 ? "Online (Zoom)"
-                : "e.g. Los Baños, Laguna, Philippines"
+                : "e.g. Pamantasan ng Cabuyao, Laguna"
             }
             required
           />
         </div>
 
-        {format === "in-person" && venueId === "__new__" && (
+        {format === "in-person" && (
           <div className="journey-coords-block">
-            <div className="journey-field-row">
-              <div className="journey-field">
-                <label htmlFor="journey-add-lat">Latitude</label>
-                <input
-                  id="journey-add-lat"
-                  type="number"
-                  step="any"
-                  value={latText}
-                  onChange={(e) => setLatText(e.target.value)}
-                  placeholder="14.1653"
-                />
-              </div>
-              <div className="journey-field">
-                <label htmlFor="journey-add-lng">Longitude</label>
-                <input
-                  id="journey-add-lng"
-                  type="number"
-                  step="any"
-                  value={lngText}
-                  onChange={(e) => setLngText(e.target.value)}
-                  placeholder="121.2411"
-                />
-              </div>
+            <div className="journey-field">
+              <label htmlFor="journey-add-maps-link">
+                Google Maps link (optional)
+              </label>
+              <input
+                id="journey-add-maps-link"
+                type="url"
+                value={mapsLink}
+                onChange={(e) => handleMapsLinkChange(e.target.value)}
+                placeholder="Paste https://www.google.com/maps/..."
+              />
             </div>
-            {view === "split" && (
+
+            {shortLinkHint && (
+              <p className="journey-add-panel__hint" role="note">
+                Short <code>maps.app.goo.gl</code> links cannot be expanded in
+                the browser. Paste the full <code>google.com/maps/...</code> URL
+                from your address bar, or use the buttons below.
+              </p>
+            )}
+
+            <div className="journey-pin-actions">
               <button
                 type="button"
                 className="journey-pick-btn"
-                aria-pressed={pickingLocation}
-                onClick={() =>
-                  pickingLocation
-                    ? stopPickingLocation()
-                    : startPickingLocation()
-                }
+                disabled={locating}
+                onClick={handleFindFromLocation}
               >
-                {pickingLocation
-                  ? "Click on the map… (Cancel)"
-                  : "Pick coordinates on map"}
+                {locating ? "Locating…" : "Find from location"}
               </button>
+
+              {view === "split" && (
+                <button
+                  type="button"
+                  className="journey-pick-btn"
+                  aria-pressed={pickingLocation}
+                  onClick={() =>
+                    pickingLocation
+                      ? stopPickingLocation()
+                      : startPickingLocation()
+                  }
+                >
+                  {pickingLocation ? "Click on map… (Cancel)" : "Pick on map"}
+                </button>
+              )}
+            </div>
+
+            {coords && (
+              <p className="journey-pin-ready" role="status">
+                Pinned at {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+              </p>
             )}
           </div>
         )}
@@ -363,17 +420,20 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
           </div>
           <div className="journey-field">
             <label htmlFor="journey-add-role">Host role</label>
-            <select
+            <input
               id="journey-add-role"
+              type="text"
+              list="journey-role-suggestions"
               value={hostRole}
-              onChange={(e) => setHostRole(e.target.value as HostRole)}
-            >
-              {HOST_ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {role}
-                </option>
+              onChange={(e) => setHostRole(e.target.value)}
+              placeholder="e.g. Speaker"
+              required
+            />
+            <datalist id="journey-role-suggestions">
+              {ROLE_SUGGESTIONS.map((role) => (
+                <option key={role} value={role} />
               ))}
-            </select>
+            </datalist>
           </div>
         </div>
 
@@ -400,8 +460,12 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
           />
         </div>
 
-        <button type="submit" className="journey-add-submit">
-          Save event
+        <button
+          type="submit"
+          className="journey-add-submit"
+          disabled={locating}
+        >
+          {locating ? "Pinning location…" : "Save event"}
         </button>
       </form>
     </section>

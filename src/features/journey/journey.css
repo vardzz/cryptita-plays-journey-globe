@@ -1274,3 +1274,35 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.journey-add-panel__hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background-color: var(--lilac);
+  border: 1px solid var(--lilac-deep);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.journey-pin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.journey-pin-actions .journey-pick-btn {
+  flex: 1 1 0;
+}
+
+.journey-pin-ready {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background-color: rgba(237, 228, 247, 0.6);
+  border: 1px solid rgba(151, 28, 230, 0.3);
+  color: var(--violet-deep);
+  font-size: 12px;
+  font-weight: 600;
+}
