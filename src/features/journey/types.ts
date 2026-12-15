@@ -5,7 +5,8 @@ export type HostRole =
   | "Organizer"
   | "Facilitator"
   | "Mentor"
-  | "Partner";
+  | "Partner"
+  | (string & {});
 
 export type EventFormat = "in-person" | "online";
 
