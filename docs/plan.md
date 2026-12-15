@@ -44,8 +44,8 @@ These are my working assumptions. Anything marked **CONFIRM** should be checked 
 
 ## 3. Out of scope for this prototype
 
-- Real data ingestion, CMS, spreadsheet sync, or an admin UI.
-- Search, geocoding, or user-submitted events.
+- Real data ingestion, CMS, spreadsheet sync, or backend persistence (in-browser "Add event" saves locally as mock data).
+- Search or external geocoding APIs (new in-person events use existing venues, manual coordinates, or map-click picking).
 - Clustering algorithms for hundreds of pins (we have a handful of venues).
 - Server-side rendering of the globe (the list is server/first-paint friendly; the globe is client-only).
 - Translations.
