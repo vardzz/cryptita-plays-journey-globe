@@ -9,6 +9,10 @@ import {
   pinStatus,
 } from "../selectors";
 import {
+  isShortGoogleMapsUrl,
+  parseGoogleMapsLocation,
+} from "../locationParser";
+import {
   MOCK_EVENTS,
   MOCK_GROUPS,
   MOCK_VENUES,
@@ -244,5 +248,34 @@ describe("getValidEvents", () => {
     const valid = getValidEvents(candidates, MOCK_GROUPS, badVenues);
     expect(valid.map((e) => e.id)).toEqual([MOCK_EVENTS[0].id]);
     warnSpy.mockRestore();
+  });
+});
+
+describe("parseGoogleMapsLocation", () => {
+  it("extracts coordinates from full Google Maps place and query URLs", () => {
+    expect(
+      parseGoogleMapsLocation(
+        "https://www.google.com/maps/place/Pamantasan+ng+Cabuyao/@14.2588,121.1338,17z/data=!3m1!4b1!4m6!3m5!1s0x3397d88!8m2!3d14.2591!4d121.1342",
+      ),
+    ).toEqual({ lat: 14.2591, lng: 121.1342 });
+
+    expect(
+      parseGoogleMapsLocation(
+        "https://www.google.com/maps/@14.1653,121.2411,15z",
+      ),
+    ).toEqual({ lat: 14.1653, lng: 121.2411 });
+
+    expect(
+      parseGoogleMapsLocation("https://maps.google.com/?q=10.3296,123.9059"),
+    ).toEqual({ lat: 10.3296, lng: 123.9059 });
+  });
+
+  it("detects short maps.app.goo.gl URLs", () => {
+    expect(
+      isShortGoogleMapsUrl("https://maps.app.goo.gl/1JiysDHCD8SbySACA"),
+    ).toBe(true);
+    expect(
+      isShortGoogleMapsUrl("https://www.google.com/maps/@14.16,121.24,15z"),
+    ).toBe(false);
   });
 });

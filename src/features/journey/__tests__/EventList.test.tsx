@@ -143,21 +143,35 @@ describe("Journey list experience", () => {
     expect(btn.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("allows adding a new event with name and location in list-only mode", async () => {
+  it("allows adding a new event with typable fields and a Google Maps link", async () => {
     const user = userEvent.setup();
     window.history.replaceState(null, "", "/journey?globe=off&today=2026-12-10");
     render(<JourneyPage />);
 
     await user.click(screen.getByRole("button", { name: "+ Add event" }));
-    await user.type(screen.getByLabelText("Event name"), "Baguio Study Jam");
-    await user.type(screen.getByLabelText("Location"), "Baguio City, Philippines");
-    await user.type(screen.getByLabelText("Latitude"), "16.4023");
-    await user.type(screen.getByLabelText("Longitude"), "120.5960");
+    await user.type(
+      screen.getByLabelText("Event name"),
+      "Pamantasan ng Cabuyao Meetup",
+    );
+    await user.type(
+      screen.getByLabelText("University or community"),
+      "Pamantasan ng Cabuyao",
+    );
+    await user.type(
+      screen.getByLabelText("Location"),
+      "Cabuyao, Laguna, Philippines",
+    );
+    await user.type(
+      screen.getByLabelText("Google Maps link (optional)"),
+      "https://www.google.com/maps/@14.2588,121.1338,17z",
+    );
     await user.click(screen.getByRole("button", { name: "Save event" }));
 
-    const addedBtn = screen.getByRole("button", { name: /baguio study jam/i });
+    const addedBtn = screen.getByRole("button", {
+      name: /pamantasan ng cabuyao meetup/i,
+    });
     expect(addedBtn).toBeTruthy();
-    expect(addedBtn.textContent).toContain("Baguio City, Philippines");
+    expect(addedBtn.textContent).toContain("Cabuyao, Laguna, Philippines");
     expect(addedBtn.getAttribute("aria-expanded")).toBe("true");
   });
 });

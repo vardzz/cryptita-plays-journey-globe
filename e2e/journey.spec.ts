@@ -174,7 +174,7 @@ test.describe("WD3 Journey Globe", () => {
     expect(seriousSplit).toEqual([]);
   });
 
-  test("allows adding a new event with custom location and pin", async ({
+  test("allows adding a new event with typable fields and Google Maps link", async ({
     page,
   }) => {
     await page.goto(`/journey${BASE_QUERY}`);
@@ -183,14 +183,18 @@ test.describe("WD3 Journey Globe", () => {
     });
 
     await page.getByRole("button", { name: "+ Add event" }).click();
-    await page.getByLabel("Event name").fill("Baguio Web3 Meetup");
-    await page.getByLabel("Location").fill("Baguio City, Philippines");
-    await page.getByLabel("Latitude").fill("16.4023");
-    await page.getByLabel("Longitude").fill("120.5960");
+    await page.getByLabel("Event name").fill("Pamantasan ng Cabuyao Talk");
+    await page
+      .getByLabel("University or community")
+      .fill("Pamantasan ng Cabuyao");
+    await page.getByLabel("Location").fill("Cabuyao, Laguna, Philippines");
+    await page
+      .getByLabel("Google Maps link (optional)")
+      .fill("https://www.google.com/maps/@14.2588,121.1338,17z");
     await page.getByRole("button", { name: "Save event" }).click();
 
     await expect(
-      page.getByRole("button", { name: /baguio web3 meetup/i }),
+      page.getByRole("button", { name: /pamantasan ng cabuyao talk/i }),
     ).toBeVisible();
     await expect(page.locator("button.journey-pin")).toHaveCount(5);
   });
