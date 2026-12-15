@@ -1,5 +1,9 @@
+import * as maplibregl from "maplibre-gl";
+import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import "maplibre-gl/dist/maplibre-gl.css";
+
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 import { useEffect, useMemo, useRef, useState } from "react";
-import Globe, { type GlobeMethods } from "react-globe.gl";
 import { formatShortDate } from "../formatters";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { pinStatus } from "../selectors";
@@ -16,11 +20,34 @@ interface PinDatum extends JourneyPin {
   ariaLabel: string;
 }
 
-interface ArcDatum {
-  startLat: number;
-  startLng: number;
-  endLat: number;
-  endLng: number;
+const DEFAULT_CENTER: [number, number] = [115, 10];
+const DEFAULT_ZOOM = 2.3;
+const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+
+function buildArcGeoJson(pins: readonly JourneyPin[]): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+  for (let i = 0; i < pins.length - 1; i += 1) {
+    const a = pins[i];
+    const b = pins[i + 1];
+    const steps = 24;
+    const coords: [number, number][] = [];
+    for (let s = 0; s <= steps; s += 1) {
+      const t = s / steps;
+      coords.push([a.lng + (b.lng - a.lng) * t, a.lat + (b.lat - a.lat) * t]);
+    }
+    features.push({
+      type: "Feature",
+      properties: {},
+      geometry: {
+        type: "LineString",
+        coordinates: coords,
+      },
+    });
+  }
+  return {
+    type: "FeatureCollection",
+    features,
+  };
 }
 
 export default function GlobeCanvas() {
@@ -37,171 +64,11 @@ export default function GlobeCanvas() {
   const reducedMotion = useReducedMotion();
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const globeRef = useRef<GlobeMethods | undefined>(undefined);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const markersRef = useRef<maplibregl.Marker[]>([]);
   const hasInteractedRef = useRef(false);
   const lastCommandSeqRef = useRef(0);
-  const [size, setSize] = useState<{ width: number; height: number }>({
-    width: 480,
-    height: 420,
-  });
-  const [globeReady, setGlobeReady] = useState(false);
-
-  // Measure container with ResizeObserver
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-
-    const updateSize = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        setSize({
-          width: Math.round(rect.width),
-          height: Math.round(rect.height),
-        });
-      }
-    };
-
-    updateSize();
-    const observer = new ResizeObserver(updateSize);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  // Configure controls, DPR cap, and initial pointOfView once ready
-  useEffect(() => {
-    const globe = globeRef.current;
-    if (!globe || !globeReady) return;
-
-    const renderer = globe.renderer();
-    if (renderer && typeof window !== "undefined") {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    }
-
-    const controls = globe.controls();
-    if (controls) {
-      controls.enablePan = false;
-      controls.enableZoom = true;
-      controls.minDistance = 101.5;
-      controls.maxDistance = 460;
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.08;
-      controls.autoRotateSpeed = 0.35;
-      controls.autoRotate = !reducedMotion && !hasInteractedRef.current;
-    }
-
-    globe.pointOfView({ lat: 10, lng: 115, altitude: 1.6 }, 0);
-  }, [globeReady, reducedMotion]);
-
-  // Keep autoRotate synced with reducedMotion live
-  useEffect(() => {
-    const globe = globeRef.current;
-    if (!globe || !globeReady) return;
-    const controls = globe.controls();
-    if (controls) {
-      controls.autoRotate = !reducedMotion && !hasInteractedRef.current;
-    }
-  }, [reducedMotion, globeReady]);
-
-  // Fly to selected venue when triggered from list or hash
-  useEffect(() => {
-    const globe = globeRef.current;
-    if (!globe || !globeReady || !selectedVenueId) return;
-    if (selectionSource !== "list" && selectionSource !== "hash") return;
-
-    const venue = getVenueById(selectedVenueId);
-    if (!venue) return;
-
-    globe.pointOfView(
-      { lat: venue.lat, lng: venue.lng, altitude: 0.35 },
-      reducedMotion ? 0 : 900,
-    );
-  }, [
-    selectedVenueId,
-    selectionSource,
-    globeReady,
-    reducedMotion,
-    getVenueById,
-  ]);
-
-  // Handle zoomIn / zoomOut / reset camera commands
-  useEffect(() => {
-    const globe = globeRef.current;
-    if (!globe || !globeReady || !globeCommand) return;
-    if (globeCommand.seq === lastCommandSeqRef.current) return;
-    lastCommandSeqRef.current = globeCommand.seq;
-
-    const current = globe.pointOfView();
-    const duration = reducedMotion ? 0 : 450;
-
-    if (globeCommand.type === "zoomIn") {
-      globe.pointOfView(
-        { ...current, altitude: Math.max(0.02, current.altitude * 0.5) },
-        duration,
-      );
-    } else if (globeCommand.type === "zoomOut") {
-      globe.pointOfView(
-        { ...current, altitude: Math.min(3.2, current.altitude * 1.65) },
-        duration,
-      );
-    } else {
-      globe.pointOfView({ lat: 10, lng: 115, altitude: 1.6 }, duration);
-    }
-  }, [globeCommand, globeReady, reducedMotion]);
-
-  // Pause rendering when offscreen or tab is hidden
-  useEffect(() => {
-    const el = containerRef.current;
-    const globe = globeRef.current;
-    if (!el || !globe || !globeReady) return;
-
-    let isVisible = true;
-    const syncAnimation = () => {
-      const hidden = typeof document !== "undefined" && document.hidden;
-      if (isVisible && !hidden) {
-        globe.resumeAnimation();
-      } else {
-        globe.pauseAnimation();
-      }
-    };
-
-    const observer =
-      typeof IntersectionObserver !== "undefined"
-        ? new IntersectionObserver(
-            (entries) => {
-              isVisible = entries[0]?.isIntersecting ?? true;
-              syncAnimation();
-            },
-            { threshold: 0.05 },
-          )
-        : null;
-
-    observer?.observe(el);
-    document.addEventListener("visibilitychange", syncAnimation);
-
-    return () => {
-      observer?.disconnect();
-      document.removeEventListener("visibilitychange", syncAnimation);
-    };
-  }, [globeReady]);
-
-  // Dispose WebGL resources on unmount
-  useEffect(() => {
-    if (!globeReady) return;
-    const globe = globeRef.current;
-    return () => {
-      if (!globe) return;
-      try {
-        globe.pauseAnimation();
-        globe.renderer()?.dispose();
-        const maybeDestructor = (
-          globe as unknown as { _destructor?: () => void }
-        )._destructor;
-        maybeDestructor?.();
-      } catch {
-        // Ignore cleanup errors on already-disposed contexts
-      }
-    };
-  }, [globeReady]);
+  const [mapLoaded, setMapLoaded] = useState(false);
 
   const eventById = useMemo(
     () => new Map(events.map((e) => [e.id, e])),
@@ -240,7 +107,6 @@ export default function GlobeCanvas() {
       };
     });
 
-    // Render past pins first, then upcoming, then live, then selected on top
     items.sort(
       (a, b) =>
         Number(a.isSelected) - Number(b.isSelected) ||
@@ -249,146 +115,246 @@ export default function GlobeCanvas() {
     return items;
   }, [pins, selectedVenueId, getVenueById, eventById]);
 
-  const arcsData = useMemo<ArcDatum[]>(() => {
-    if (pins.length < 2) return [];
-    const arcs: ArcDatum[] = [];
-    for (let i = 0; i < pins.length - 1; i += 1) {
-      arcs.push({
-        startLat: pins[i].lat,
-        startLng: pins[i].lng,
-        endLat: pins[i + 1].lat,
-        endLng: pins[i + 1].lng,
+  // Initialize MapLibre GL v5 with globe projection
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const map = new maplibregl.Map({
+      container: el,
+      style: STYLE_URL,
+      center: DEFAULT_CENTER,
+      zoom: DEFAULT_ZOOM,
+      minZoom: 1,
+      maxZoom: 20,
+      pixelRatio:
+        typeof window !== "undefined"
+          ? Math.min(window.devicePixelRatio || 1, 2)
+          : 1,
+      attributionControl: false,
+      dragRotate: true,
+      touchPitch: true,
+    });
+
+    mapRef.current = map;
+
+    const onStyleLoad = () => {
+      map.setProjection({ type: "globe" });
+
+      if (!map.getSource("journey-arcs")) {
+        map.addSource("journey-arcs", {
+          type: "geojson",
+          data: buildArcGeoJson(pins),
+        });
+        map.addLayer({
+          id: "journey-arcs-line",
+          type: "line",
+          source: "journey-arcs",
+          paint: {
+            "line-color": "#971ce6",
+            "line-width": 2,
+            "line-opacity": 0.65,
+            "line-dasharray": [2, 1.5],
+          },
+        });
+      }
+      setMapLoaded(true);
+    };
+
+    const onZoom = () => {
+      setGlobeZoomedIn(map.getZoom() >= 3.2);
+    };
+
+    const stopRotation = () => {
+      hasInteractedRef.current = true;
+    };
+
+    map.on("style.load", onStyleLoad);
+    map.on("zoom", onZoom);
+    map.on("mousedown", stopRotation);
+    map.on("touchstart", stopRotation);
+    map.on("wheel", stopRotation);
+
+    return () => {
+      map.off("style.load", onStyleLoad);
+      map.off("zoom", onZoom);
+      map.off("mousedown", stopRotation);
+      map.off("touchstart", stopRotation);
+      map.off("wheel", stopRotation);
+      for (const marker of markersRef.current) {
+        marker.remove();
+      }
+      markersRef.current = [];
+      map.remove();
+      mapRef.current = null;
+      setMapLoaded(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setGlobeZoomedIn]);
+
+  // Update arcs when filtered pins change
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    const source = map.getSource("journey-arcs") as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    source?.setData(buildArcGeoJson(pins));
+  }, [pins, mapLoaded]);
+
+  // Sync HTML pin markers
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    for (const marker of markersRef.current) {
+      marker.remove();
+    }
+    markersRef.current = [];
+
+    for (const pin of pinData) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.tabIndex = -1;
+      btn.className = "journey-pin";
+      btn.dataset.status = pin.status;
+      btn.dataset.selected = pin.isSelected ? "true" : "false";
+      btn.setAttribute("aria-label", pin.ariaLabel);
+      btn.title = pin.ariaLabel;
+
+      const dot = document.createElement("span");
+      dot.className = "journey-pin__dot";
+      dot.setAttribute("aria-hidden", "true");
+      btn.appendChild(dot);
+
+      if (pin.count >= 2) {
+        const count = document.createElement("span");
+        count.className = "journey-pin__count";
+        count.textContent = String(pin.count);
+        btn.appendChild(count);
+      }
+
+      const tooltip = document.createElement("span");
+      tooltip.className = "journey-pin__tooltip";
+      tooltip.setAttribute("aria-hidden", "true");
+      const statusWord =
+        pin.status === "live"
+          ? "Happening now"
+          : pin.status === "upcoming"
+            ? "Upcoming"
+            : "Past";
+      const tipTitle = document.createElement("strong");
+      tipTitle.textContent = pin.eventTitle;
+      const tipMeta = document.createElement("span");
+      tipMeta.textContent = `${pin.cityLabel || pin.venueName} · ${pin.dateText} · ${statusWord}`;
+      tooltip.appendChild(tipTitle);
+      tooltip.appendChild(tipMeta);
+      btn.appendChild(tooltip);
+
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        hasInteractedRef.current = true;
+        selectVenue(pin.venueId, "globe");
+      });
+
+      const marker = new maplibregl.Marker({
+        element: btn,
+        anchor: "center",
+      })
+        .setLngLat([pin.lng, pin.lat])
+        .addTo(map);
+
+      const wrapper = marker.getElement();
+      wrapper.style.zIndex = pin.isSelected
+        ? "4"
+        : pin.status === "live"
+          ? "3"
+          : pin.status === "upcoming"
+            ? "2"
+            : "1";
+
+      markersRef.current.push(marker);
+    }
+  }, [pinData, selectVenue]);
+
+  // Gentle auto-rotate at global zoom until first interaction or reduced motion
+  useEffect(() => {
+    const el = containerRef.current;
+    const map = mapRef.current;
+    if (!el || !map || !mapLoaded || reducedMotion) return;
+
+    let rafId = 0;
+    let isVisible = true;
+
+    const tick = () => {
+      if (
+        isVisible &&
+        !document.hidden &&
+        !hasInteractedRef.current &&
+        map.getZoom() < 3.5 &&
+        !map.isMoving()
+      ) {
+        const center = map.getCenter();
+        map.setCenter([center.lng + 0.04, center.lat]);
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = entries[0]?.isIntersecting ?? true;
+            },
+            { threshold: 0.05 },
+          )
+        : null;
+
+    observer?.observe(el);
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
+  }, [mapLoaded, reducedMotion]);
+
+  // Fly to selected venue when triggered from list or hash
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !selectedVenueId) return;
+    if (selectionSource !== "list" && selectionSource !== "hash") return;
+
+    const venue = getVenueById(selectedVenueId);
+    if (!venue) return;
+
+    map.flyTo({
+      center: [venue.lng, venue.lat],
+      zoom: Math.max(map.getZoom(), 14),
+      duration: reducedMotion ? 0 : 900,
+    });
+  }, [selectedVenueId, selectionSource, reducedMotion, getVenueById]);
+
+  // Handle +, -, Reset controls
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !globeCommand) return;
+    if (globeCommand.seq === lastCommandSeqRef.current) return;
+    lastCommandSeqRef.current = globeCommand.seq;
+
+    const duration = reducedMotion ? 0 : 400;
+    if (globeCommand.type === "zoomIn") {
+      map.zoomIn({ duration });
+    } else if (globeCommand.type === "zoomOut") {
+      map.zoomOut({ duration });
+    } else {
+      map.flyTo({
+        center: DEFAULT_CENTER,
+        zoom: DEFAULT_ZOOM,
+        duration: reducedMotion ? 0 : 600,
       });
     }
-    return arcs;
-  }, [pins]);
+  }, [globeCommand, reducedMotion]);
 
-  const ringsData = useMemo(() => {
-    if (reducedMotion || !selectedVenueId) return [];
-    const selectedPin = pinData.find((p) => p.venueId === selectedVenueId);
-    return selectedPin ? [selectedPin] : [];
-  }, [reducedMotion, selectedVenueId, pinData]);
-
-  function stopAutoRotateForever() {
-    if (hasInteractedRef.current) return;
-    hasInteractedRef.current = true;
-    const controls = globeRef.current?.controls();
-    if (controls) {
-      controls.autoRotate = false;
-    }
-  }
-
-  return (
-    <div
-      ref={containerRef}
-      className="journey-globe-canvas"
-      onPointerDown={stopAutoRotateForever}
-      onWheel={stopAutoRotateForever}
-      onTouchStart={stopAutoRotateForever}
-    >
-      <Globe
-        ref={globeRef}
-        width={size.width}
-        height={size.height}
-        backgroundColor="rgba(0,0,0,0)"
-        globeTileEngineUrl={(x, y, level) =>
-          `https://tile.openstreetmap.org/${level}/${x}/${y}.png`
-        }
-        showAtmosphere={true}
-        atmosphereColor="#971ce6"
-        atmosphereAltitude={0.16}
-        arcsData={arcsData}
-        arcStartLat={(d) => (d as ArcDatum).startLat}
-        arcStartLng={(d) => (d as ArcDatum).startLng}
-        arcEndLat={(d) => (d as ArcDatum).endLat}
-        arcEndLng={(d) => (d as ArcDatum).endLng}
-        arcAltitudeAutoScale={0.45}
-        arcColor={() => ["rgba(209, 161, 244, 0.7)", "rgba(151, 28, 230, 0.7)"]}
-        arcStroke={0.16}
-        arcDashLength={0.5}
-        arcDashGap={0.2}
-        arcDashAnimateTime={0}
-        arcsTransitionDuration={0}
-        htmlElementsData={pinData}
-        htmlLat={(d) => (d as PinDatum).lat}
-        htmlLng={(d) => (d as PinDatum).lng}
-        htmlAltitude={(d) => {
-          const pin = d as PinDatum;
-          if (pin.isSelected) return 0.003;
-          if (pin.status === "live") return 0.002;
-          if (pin.status === "upcoming") return 0.0015;
-          return 0;
-        }}
-        htmlElement={(d) => {
-          const pin = d as PinDatum;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.tabIndex = -1;
-          btn.className = "journey-pin";
-          btn.dataset.status = pin.status;
-          btn.dataset.selected = pin.isSelected ? "true" : "false";
-          btn.setAttribute("aria-label", pin.ariaLabel);
-          btn.title = pin.ariaLabel;
-
-          const dot = document.createElement("span");
-          dot.className = "journey-pin__dot";
-          dot.setAttribute("aria-hidden", "true");
-          btn.appendChild(dot);
-
-          if (pin.count >= 2) {
-            const count = document.createElement("span");
-            count.className = "journey-pin__count";
-            count.textContent = String(pin.count);
-            btn.appendChild(count);
-          }
-
-          const tooltip = document.createElement("span");
-          tooltip.className = "journey-pin__tooltip";
-          tooltip.setAttribute("aria-hidden", "true");
-          const statusWord =
-            pin.status === "live"
-              ? "Happening now"
-              : pin.status === "upcoming"
-                ? "Upcoming"
-                : "Past";
-          const tipTitle = document.createElement("strong");
-          tipTitle.textContent = pin.eventTitle;
-          const tipMeta = document.createElement("span");
-          tipMeta.textContent = `${pin.cityLabel || pin.venueName} · ${pin.dateText} · ${statusWord}`;
-          tooltip.appendChild(tipTitle);
-          tooltip.appendChild(tipMeta);
-          btn.appendChild(tooltip);
-
-          btn.addEventListener("pointerdown", (e) => {
-            e.stopPropagation();
-          });
-
-          btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            stopAutoRotateForever();
-            selectVenue(pin.venueId, "globe");
-          });
-
-          return btn;
-        }}
-        htmlElementVisibilityModifier={(el, isVisible) => {
-          el.style.visibility = isVisible ? "visible" : "hidden";
-          el.style.pointerEvents = isVisible ? "auto" : "none";
-        }}
-        ringsData={ringsData}
-        ringLat={(d) => (d as PinDatum).lat}
-        ringLng={(d) => (d as PinDatum).lng}
-        ringAltitude={0.0035}
-        ringColor={() => (t: number) =>
-          `rgba(151, 28, 230, ${Math.max(0, 1 - t)})`
-        }
-        ringMaxRadius={2.5}
-        ringPropagationSpeed={1.4}
-        ringRepeatPeriod={2400}
-        rendererConfig={{ antialias: true, powerPreference: "default" }}
-        onZoom={(pov) => setGlobeZoomedIn(pov.altitude < 1.35)}
-        onGlobeReady={() => setGlobeReady(true)}
-      />
-    </div>
-  );
+  return <div ref={containerRef} className="journey-globe-canvas" />;
 }
