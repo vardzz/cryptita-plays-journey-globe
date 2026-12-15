@@ -173,4 +173,25 @@ test.describe("WD3 Journey Globe", () => {
     );
     expect(seriousSplit).toEqual([]);
   });
+
+  test("allows adding a new event with custom location and pin", async ({
+    page,
+  }) => {
+    await page.goto(`/journey${BASE_QUERY}`);
+    await expect(page.locator("button.journey-pin")).toHaveCount(4, {
+      timeout: 20_000,
+    });
+
+    await page.getByRole("button", { name: "+ Add event" }).click();
+    await page.getByLabel("Event name").fill("Baguio Web3 Meetup");
+    await page.getByLabel("Location").fill("Baguio City, Philippines");
+    await page.getByLabel("Latitude").fill("16.4023");
+    await page.getByLabel("Longitude").fill("120.5960");
+    await page.getByRole("button", { name: "Save event" }).click();
+
+    await expect(
+      page.getByRole("button", { name: /baguio web3 meetup/i }),
+    ).toBeVisible();
+    await expect(page.locator("button.journey-pin")).toHaveCount(5);
+  });
 });

@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EventList } from "../components/EventList";
+import { JourneyPage } from "../components/JourneyPage";
 import { LiveRegion } from "../components/LiveRegion";
 import { StatusFilter } from "../components/StatusFilter";
 import { ViewToggle } from "../components/ViewToggle";
@@ -140,5 +141,23 @@ describe("Journey list experience", () => {
 
     const btn = screen.getByRole("button", { name: /hands-on session/i });
     expect(btn.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("allows adding a new event with name and location in list-only mode", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/journey?globe=off&today=2026-12-10");
+    render(<JourneyPage />);
+
+    await user.click(screen.getByRole("button", { name: "+ Add event" }));
+    await user.type(screen.getByLabelText("Event name"), "Baguio Study Jam");
+    await user.type(screen.getByLabelText("Location"), "Baguio City, Philippines");
+    await user.type(screen.getByLabelText("Latitude"), "16.4023");
+    await user.type(screen.getByLabelText("Longitude"), "120.5960");
+    await user.click(screen.getByRole("button", { name: "Save event" }));
+
+    const addedBtn = screen.getByRole("button", { name: /baguio study jam/i });
+    expect(addedBtn).toBeTruthy();
+    expect(addedBtn.textContent).toContain("Baguio City, Philippines");
+    expect(addedBtn.getAttribute("aria-expanded")).toBe("true");
   });
 });
