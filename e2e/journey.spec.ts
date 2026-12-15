@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const BASE_QUERY = "?today=2026-12-10";
+const BASE_QUERY = "?today=2026-11-12";
 
 test.describe("WD3 Journey Globe", () => {
   test("syncs campus pin and list items in both directions", async ({
@@ -25,21 +25,24 @@ test.describe("WD3 Journey Globe", () => {
 
     await page.goto(`/journey${BASE_QUERY}`);
 
-    const uplbPin = page.locator("button.journey-pin", {
-      hasText: "3",
+    const alangilanPastBtn = page.locator("button.journey-event-btn", {
+      hasText: "Cryptita Plays: Web3 On Campus — BSU-TNEU Lipa Campus",
     });
-    await expect(uplbPin).toBeVisible({ timeout: 20_000 });
-    await uplbPin.click();
+    await alangilanPastBtn.click();
+    await expect(alangilanPastBtn).toHaveAttribute("aria-expanded", "true");
 
-    const handsOnBtn = page.getByRole("button", { name: /hands-on session/i });
-    await expect(handsOnBtn).toHaveAttribute("aria-expanded", "true");
+    const alangilanPin = page.locator(
+      'button.journey-pin[aria-label*="Batangas State University - Alangilan"]',
+    );
+    await expect(alangilanPin).toBeVisible({ timeout: 20_000 });
+    await expect(alangilanPin).toHaveAttribute("data-selected", "true");
 
-    const orientationBtn = page.locator("button.journey-event-btn", {
-      hasText: "Orientation talk",
+    // Clicking the multi-event pin on the globe selects its default (upcoming) event
+    await alangilanPin.click();
+    const alangilanJudgeBtn = page.locator("button.journey-event-btn", {
+      hasText: "Batangas State University - Alangilan Judge + Sherwin",
     });
-    await orientationBtn.click();
-    await expect(orientationBtn).toHaveAttribute("aria-expanded", "true");
-    await expect(uplbPin).toHaveAttribute("data-selected", "true");
+    await expect(alangilanJudgeBtn).toHaveAttribute("aria-expanded", "true");
 
     // Desktop page should be locked to 100svh with no navbar and only sidebar scrolling
     await expect(page.locator("header.site-header")).toHaveCount(0);
@@ -51,7 +54,7 @@ test.describe("WD3 Journey Globe", () => {
     expect(errors).toEqual([]);
   });
 
-  test("renders Cryptita Online with no map pin and 4 venue pins", async ({
+  test("renders Cryptita Online with no map pin and 8 venue pins", async ({
     page,
   }) => {
     await page.goto(`/journey${BASE_QUERY}`);
@@ -60,13 +63,15 @@ test.describe("WD3 Journey Globe", () => {
       page.getByRole("heading", { name: "Cryptita Online" }),
     ).toBeVisible();
 
-    const webinarBtn = page.getByRole("button", { name: /webinar/i });
+    const webinarBtn = page.getByRole("button", {
+      name: /nu las piñas \(webinar\)/i,
+    });
     await expect(webinarBtn).toContainText("Online, no map pin");
     await webinarBtn.click();
     await expect(webinarBtn).toHaveAttribute("aria-expanded", "true");
 
     const pins = page.locator("button.journey-pin");
-    await expect(pins).toHaveCount(4, { timeout: 20_000 });
+    await expect(pins).toHaveCount(8, { timeout: 20_000 });
   });
 
   test("supports ?globe=off and WebGL-disabled fallback", async ({ page }) => {
@@ -75,7 +80,7 @@ test.describe("WD3 Journey Globe", () => {
       page.getByRole("group", { name: "Interactive globe of events" }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: /hands-on session/i }),
+      page.getByRole("button", { name: /builder workshop — sti global city/i }),
     ).toBeVisible();
 
     await page.addInitScript(() => {
@@ -114,19 +119,21 @@ test.describe("WD3 Journey Globe", () => {
   test("supports full keyboard navigation without traps", async ({ page }) => {
     await page.goto(`/journey${BASE_QUERY}&globe=off`);
 
-    const handsOnBtn = page.getByRole("button", { name: /hands-on session/i });
-    await handsOnBtn.focus();
+    const stiBtn = page.getByRole("button", {
+      name: /builder workshop — sti global city/i,
+    });
+    await stiBtn.focus();
     await page.keyboard.press("Enter");
-    await expect(handsOnBtn).toHaveAttribute("aria-expanded", "true");
+    await expect(stiBtn).toHaveAttribute("aria-expanded", "true");
 
-    const details = page.locator("#details-uplb-hands-on-session");
+    const details = page.locator("#details-sti-builder-workshop");
     const sourceLink = details.getByRole("link", { name: /view source/i });
     await expect(sourceLink).toBeVisible();
 
     await sourceLink.focus();
     await page.keyboard.press("Escape");
-    await expect(handsOnBtn).toHaveAttribute("aria-expanded", "false");
-    await expect(handsOnBtn).toBeFocused();
+    await expect(stiBtn).toHaveAttribute("aria-expanded", "false");
+    await expect(stiBtn).toBeFocused();
   });
 
   test("works on mobile viewport (360px) without horizontal overflow", async ({
@@ -140,9 +147,11 @@ test.describe("WD3 Journey Globe", () => {
     );
     expect(overflow).toBe(false);
 
-    const handsOnBtn = page.getByRole("button", { name: /hands-on session/i });
-    await handsOnBtn.click();
-    await expect(handsOnBtn).toBeVisible();
+    const stiBtn = page.getByRole("button", {
+      name: /builder workshop — sti global city/i,
+    });
+    await stiBtn.click();
+    await expect(stiBtn).toBeVisible();
   });
 
   test("has no serious or critical axe accessibility violations", async ({
@@ -156,7 +165,9 @@ test.describe("WD3 Journey Globe", () => {
     );
     expect(seriousListOnly).toEqual([]);
 
-    await page.getByRole("button", { name: /hands-on session/i }).click();
+    await page
+      .getByRole("button", { name: /builder workshop — sti global city/i })
+      .click();
     const expandedResults = await new AxeBuilder({ page }).analyze();
     const seriousExpanded = expandedResults.violations.filter(
       (v) => v.impact === "serious" || v.impact === "critical",
@@ -178,7 +189,7 @@ test.describe("WD3 Journey Globe", () => {
     page,
   }) => {
     await page.goto(`/journey${BASE_QUERY}`);
-    await expect(page.locator("button.journey-pin")).toHaveCount(4, {
+    await expect(page.locator("button.journey-pin")).toHaveCount(8, {
       timeout: 20_000,
     });
 
@@ -196,6 +207,6 @@ test.describe("WD3 Journey Globe", () => {
     await expect(
       page.getByRole("button", { name: /pamantasan ng cabuyao talk/i }),
     ).toBeVisible();
-    await expect(page.locator("button.journey-pin")).toHaveCount(5);
+    await expect(page.locator("button.journey-pin")).toHaveCount(9);
   });
 });

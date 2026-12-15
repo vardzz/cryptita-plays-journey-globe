@@ -11,7 +11,7 @@ import { MOCK_EVENTS } from "../data/mock-journey";
 import { useHashSelection } from "../hooks/useHashSelection";
 import { JourneyProvider } from "../state/JourneyProvider";
 
-function TestHarness({ search = "?today=2026-12-10" }: { search?: string }) {
+function TestHarness({ search = "?today=2026-11-12" }: { search?: string }) {
   return (
     <JourneyProvider searchOverride={search}>
       <HashBridge />
@@ -41,10 +41,11 @@ describe("Journey list experience", () => {
     render(<TestHarness />);
 
     for (const event of MOCK_EVENTS) {
-      const btn = screen.getByRole("button", {
-        name: new RegExp(event.title, "i"),
-      });
+      const btn = document.querySelector<HTMLButtonElement>(
+        `button[aria-controls="details-${event.id}"]`,
+      )!;
       expect(btn).toBeTruthy();
+      expect(btn.textContent).toContain(event.title);
       expect(btn.textContent).toContain(event.hostRole);
       expect(btn.textContent).toContain(event.locationLabel);
 
@@ -68,7 +69,7 @@ describe("Journey list experience", () => {
     render(<TestHarness />);
 
     const btn = screen.getByRole("button", {
-      name: /hands-on session/i,
+      name: /builder workshop — sti global city/i,
     });
     expect(btn.getAttribute("aria-expanded")).toBe("false");
 
@@ -94,7 +95,9 @@ describe("Journey list experience", () => {
     const user = userEvent.setup();
     render(<TestHarness />);
 
-    const webinarBtn = screen.getByRole("button", { name: /webinar/i });
+    const webinarBtn = screen.getByRole("button", {
+      name: /nu las piñas \(webinar\)/i,
+    });
     expect(webinarBtn.textContent).toContain("Online, no map pin");
 
     await user.click(webinarBtn);
@@ -106,21 +109,27 @@ describe("Journey list experience", () => {
     );
 
     const liveRegion = document.querySelector('[aria-live="polite"]')!;
-    expect(liveRegion.textContent).toContain("Selected: Webinar, online, no map pin.");
+    expect(liveRegion.textContent).toContain(
+      "Selected: Cryptita Plays: Web3 On Campus — NU Las Piñas (Webinar), online, no map pin.",
+    );
   });
 
   it("clears selection and announces when the selected event is filtered out", async () => {
     const user = userEvent.setup();
     render(<TestHarness />);
 
-    const panelBtn = screen.getByRole("button", { name: /\bpanel\b/i });
-    await user.click(panelBtn);
-    expect(panelBtn.getAttribute("aria-expanded")).toBe("true");
+    const pastBtn = screen.getByRole("button", {
+      name: /harvest protocol/i,
+    });
+    await user.click(pastBtn);
+    expect(pastBtn.getAttribute("aria-expanded")).toBe("true");
 
     const upcomingFilter = screen.getByRole("button", { name: "Upcoming" });
     await user.click(upcomingFilter);
 
-    expect(screen.queryByRole("button", { name: /\bpanel\b/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /harvest protocol/i }),
+    ).toBeNull();
     const liveRegion = document.querySelector('[aria-live="polite"]')!;
     expect(liveRegion.textContent).toBe("Selection cleared.");
   });
@@ -136,10 +145,16 @@ describe("Journey list experience", () => {
   });
 
   it("selects and expands an event from #event=<id> on initial render", () => {
-    window.history.replaceState(null, "", "/journey#event=uplb-hands-on-session");
+    window.history.replaceState(
+      null,
+      "",
+      "/journey#event=sti-builder-workshop",
+    );
     render(<TestHarness />);
 
-    const btn = screen.getByRole("button", { name: /hands-on session/i });
+    const btn = screen.getByRole("button", {
+      name: /builder workshop — sti global city/i,
+    });
     expect(btn.getAttribute("aria-expanded")).toBe("true");
   });
 

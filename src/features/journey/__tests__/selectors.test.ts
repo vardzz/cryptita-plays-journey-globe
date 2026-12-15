@@ -19,7 +19,7 @@ import {
 } from "../data/mock-journey";
 import type { JourneyEvent, JourneyVenue } from "../types";
 
-const TODAY = "2026-12-10";
+const TODAY = "2026-11-12";
 
 describe("getStatus", () => {
   const baseEvent: JourneyEvent = {
@@ -35,7 +35,7 @@ describe("getStatus", () => {
   };
 
   it("treats an event before today as past", () => {
-    expect(getStatus({ ...baseEvent, date: "2026-12-09" }, TODAY)).toBe("past");
+    expect(getStatus({ ...baseEvent, date: "2026-11-11" }, TODAY)).toBe("past");
   });
 
   it("treats an event happening today as live", () => {
@@ -50,10 +50,10 @@ describe("getStatus", () => {
 
   it("treats a multi-day event spanning today as live", () => {
     expect(
-      getStatus({ ...baseEvent, date: "2026-12-08", endDate: "2026-12-10" }, TODAY),
+      getStatus({ ...baseEvent, date: "2026-11-10", endDate: "2026-11-12" }, TODAY),
     ).toBe("live");
     expect(
-      getStatus({ ...baseEvent, date: "2026-12-08", endDate: "2026-12-12" }, TODAY),
+      getStatus({ ...baseEvent, date: "2026-11-10", endDate: "2026-11-14" }, TODAY),
     ).toBe("live");
   });
 });
@@ -73,24 +73,27 @@ describe("groupEvents", () => {
   it("orders active (live/upcoming) groups first (alphabetical), past-only groups next, and online always last", () => {
     const sections = groupEvents(MOCK_EVENTS, MOCK_GROUPS, "all", TODAY, MOCK_VENUES);
     expect(sections.map((s) => s.group.id)).toEqual([
-      "cebu-web3",
-      "nus",
-      "uplb",
-      "dlsu",
+      "bsu",
+      "sti-global-city",
+      "umak",
+      "cryptita-community",
+      "mmcl",
+      "marsu",
+      "uphsl",
       "cryptita-online",
     ]);
   });
 
   it("sorts events within a group: upcoming ascending, then past descending", () => {
     const sections = groupEvents(MOCK_EVENTS, MOCK_GROUPS, "all", TODAY, MOCK_VENUES);
-    const uplb = sections.find((s) => s.group.id === "uplb");
-    expect(uplb?.events.map((e) => e.id)).toEqual([
-      "uplb-hands-on-session",
-      "uplb-orientation-talk",
-      "uplb-workshop-recap",
+    const bsu = sections.find((s) => s.group.id === "bsu");
+    expect(bsu?.events.map((e) => e.id)).toEqual([
+      "bsu-lipa-web3-on-campus",
+      "bsu-alangilan-judge-sherwin",
+      "bsu-web3-on-campus-sep",
     ]);
-    expect(uplb?.upcomingCount).toBe(1);
-    expect(uplb?.pastCount).toBe(2);
+    expect(bsu?.upcomingCount).toBe(2);
+    expect(bsu?.pastCount).toBe(1);
   });
 
   it("filters to live only", () => {
@@ -101,7 +104,7 @@ describe("groupEvents", () => {
       TODAY,
       MOCK_VENUES,
     );
-    expect(sections.map((s) => s.group.id)).toEqual(["cebu-web3"]);
+    expect(sections.map((s) => s.group.id)).toEqual(["umak"]);
     expect(sections[0]?.liveCount).toBe(1);
   });
 
@@ -114,8 +117,8 @@ describe("groupEvents", () => {
       MOCK_VENUES,
     );
     expect(sections.map((s) => s.group.id)).toEqual([
-      "nus",
-      "uplb",
+      "bsu",
+      "sti-global-city",
       "cryptita-online",
     ]);
     expect(sections.every((s) => s.pastCount === 0 && s.liveCount === 0)).toBe(true);
@@ -124,9 +127,11 @@ describe("groupEvents", () => {
   it("filters to past only and omits upcoming-only groups", () => {
     const sections = groupEvents(MOCK_EVENTS, MOCK_GROUPS, "past", TODAY, MOCK_VENUES);
     expect(sections.map((s) => s.group.id)).toEqual([
-      "cebu-web3",
-      "dlsu",
-      "uplb",
+      "bsu",
+      "cryptita-community",
+      "mmcl",
+      "marsu",
+      "uphsl",
       "cryptita-online",
     ]);
     expect(sections.every((s) => s.upcomingCount === 0)).toBe(true);
@@ -134,54 +139,54 @@ describe("groupEvents", () => {
 });
 
 describe("buildPins & pin helpers", () => {
-  it("creates one pin per physical venue (4 total) and never includes online events", () => {
+  it("creates one pin per physical venue (8 total) and never includes online events", () => {
     const pins = buildPins(MOCK_EVENTS, MOCK_VENUES, "all", TODAY);
-    expect(pins).toHaveLength(4);
+    expect(pins).toHaveLength(8);
 
-    const uplbPin = pins.find((p) => p.venueId === "uplb-main");
-    expect(uplbPin).toEqual({
-      venueId: "uplb-main",
-      lat: 14.1653,
-      lng: 121.2411,
-      count: 3,
+    const bsuAlangilanPin = pins.find((p) => p.venueId === "bsu-alangilan");
+    expect(bsuAlangilanPin).toEqual({
+      venueId: "bsu-alangilan",
+      lat: 13.7843,
+      lng: 121.0743,
+      count: 2,
       hasLive: false,
       hasUpcoming: true,
       eventIds: [
-        "uplb-hands-on-session",
-        "uplb-orientation-talk",
-        "uplb-workshop-recap",
+        "bsu-alangilan-judge-sherwin",
+        "bsu-web3-on-campus-sep",
       ],
     });
-    expect(pinStatus(uplbPin!)).toBe("upcoming");
+    expect(pinStatus(bsuAlangilanPin!)).toBe("upcoming");
 
-    const cebuPin = pins.find((p) => p.venueId === "cebu-it-park");
-    expect(cebuPin?.hasLive).toBe(true);
-    expect(pinStatus(cebuPin!)).toBe("live");
+    const umakPin = pins.find((p) => p.venueId === "umak-campus");
+    expect(umakPin?.hasLive).toBe(true);
+    expect(pinStatus(umakPin!)).toBe("live");
   });
 
   it("removes venues with no matching events when filtered", () => {
     const upcomingPins = buildPins(MOCK_EVENTS, MOCK_VENUES, "upcoming", TODAY);
     expect(upcomingPins.map((p) => p.venueId).sort()).toEqual([
-      "nus-kent-ridge",
-      "uplb-main",
+      "bsu-alangilan",
+      "bsu-lipa",
+      "sti-bgc",
     ]);
-    expect(upcomingPins.find((p) => p.venueId === "uplb-main")?.count).toBe(1);
+    expect(upcomingPins.find((p) => p.venueId === "bsu-alangilan")?.count).toBe(1);
 
     const pastPins = buildPins(MOCK_EVENTS, MOCK_VENUES, "past", TODAY);
-    const dlsuPin = pastPins.find((p) => p.venueId === "dlsu-manila");
-    expect(dlsuPin).toBeDefined();
-    expect(pinStatus(dlsuPin!)).toBe("past");
+    const mmclPin = pastPins.find((p) => p.venueId === "mmcl-cabuyao");
+    expect(mmclPin).toBeDefined();
+    expect(pinStatus(mmclPin!)).toBe("past");
   });
 
   it("selects the next upcoming event as default for a mixed venue, or most recent past otherwise", () => {
     expect(
-      defaultEventForVenue("uplb-main", MOCK_EVENTS, TODAY, "all")?.id,
-    ).toBe("uplb-hands-on-session");
+      defaultEventForVenue("bsu-alangilan", MOCK_EVENTS, TODAY, "all")?.id,
+    ).toBe("bsu-alangilan-judge-sherwin");
     expect(
-      defaultEventForVenue("uplb-main", MOCK_EVENTS, TODAY, "past")?.id,
-    ).toBe("uplb-orientation-talk");
+      defaultEventForVenue("bsu-alangilan", MOCK_EVENTS, TODAY, "past")?.id,
+    ).toBe("bsu-web3-on-campus-sep");
     expect(
-      defaultEventForVenue("dlsu-manila", MOCK_EVENTS, TODAY, "upcoming"),
+      defaultEventForVenue("mmcl-cabuyao", MOCK_EVENTS, TODAY, "upcoming"),
     ).toBeNull();
   });
 });
@@ -221,7 +226,7 @@ describe("getValidEvents", () => {
       // Duplicate id
       { ...MOCK_EVENTS[0], title: "Duplicate" },
       // Online with a venue
-      { ...onlineEvent, id: "online-with-venue", venueId: "uplb-main" },
+      { ...onlineEvent, id: "online-with-venue", venueId: "bsu-alangilan" },
       // Online with unexpected coordinates
       onlineWithCoords,
       // In-person without venueId

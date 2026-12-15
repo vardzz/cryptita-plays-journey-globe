@@ -12,7 +12,7 @@ function VenueSelectProbe() {
   const { selectVenue, selectedEventId } = useJourney();
   return (
     <div>
-      <button type="button" onClick={() => selectVenue("uplb-main", "globe")}>
+      <button type="button" onClick={() => selectVenue("bsu-alangilan", "globe")}>
         Simulate pin click
       </button>
       <span data-testid="selected-id">{selectedEventId ?? "none"}</span>
@@ -27,7 +27,7 @@ describe("JourneyGlobe fallback, motion toggle, and venue sync", () => {
 
   it("shows the fallback note when WebGL is unavailable", () => {
     render(
-      <JourneyProvider searchOverride="?today=2026-12-10">
+      <JourneyProvider searchOverride="?today=2026-11-12">
         <JourneyGlobe />
       </JourneyProvider>,
     );
@@ -42,7 +42,7 @@ describe("JourneyGlobe fallback, motion toggle, and venue sync", () => {
   it("toggles motionPaused via MotionToggle and updates data-motion", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <JourneyProvider searchOverride="?today=2026-12-10">
+      <JourneyProvider searchOverride="?today=2026-11-12">
         <MotionToggle />
       </JourneyProvider>,
     );
@@ -59,7 +59,7 @@ describe("JourneyGlobe fallback, motion toggle, and venue sync", () => {
   it("selects the default event for a venue when triggered from the globe", async () => {
     const user = userEvent.setup();
     render(
-      <JourneyProvider searchOverride="?today=2026-12-10">
+      <JourneyProvider searchOverride="?today=2026-11-12">
         <VenueSelectProbe />
       </JourneyProvider>,
     );
@@ -68,7 +68,7 @@ describe("JourneyGlobe fallback, motion toggle, and venue sync", () => {
       screen.getByRole("button", { name: "Simulate pin click" }),
     );
     expect(screen.getByTestId("selected-id").textContent).toBe(
-      "uplb-hands-on-session",
+      "bsu-alangilan-judge-sherwin",
     );
   });
 
