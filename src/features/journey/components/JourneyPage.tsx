@@ -91,7 +91,7 @@ function JourneyShell() {
           </div>
 
           <footer className="journey-sample-note">
-            <p>Sample data for design review. Not real event records.</p>
+            <p>Cryptita Plays event records.</p>
           </footer>
         </aside>
       </div>
