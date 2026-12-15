@@ -208,6 +208,7 @@
 
 /* Editorial list item (clean dividers + compact date block) */
 .journey-event-card {
+  contain: layout style;
   border-bottom: 1px solid var(--line);
   border-left: 3px solid transparent;
   border-radius: 6px;
