@@ -265,7 +265,7 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Pamantasan ng Cabuyao Web3 Talk"
+            placeholder="Enter the name of the event"
             required
           />
         </div>
@@ -300,7 +300,7 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
             list="journey-group-suggestions"
             value={groupName}
             onChange={(e) => setGroupName(e.target.value)}
-            placeholder="Type a university or community name"
+            placeholder="Enter the host university or community name"
             required
           />
           <datalist id="journey-group-suggestions">
@@ -343,8 +343,8 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
             onChange={(e) => setLocationLabel(e.target.value)}
             placeholder={
               format === "online"
-                ? "Online (Zoom)"
-                : "e.g. Pamantasan ng Cabuyao, Laguna"
+                ? "Enter the online platform or meeting channel"
+                : "Enter the venue, city, and country"
             }
             required
           />
@@ -361,7 +361,7 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
                 type="url"
                 value={mapsLink}
                 onChange={(e) => handleMapsLinkChange(e.target.value)}
-                placeholder="Paste https://www.google.com/maps/..."
+                placeholder="Paste the full Google Maps link for this venue"
               />
             </div>
 
@@ -426,7 +426,7 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
               list="journey-role-suggestions"
               value={hostRole}
               onChange={(e) => setHostRole(e.target.value)}
-              placeholder="e.g. Speaker"
+              placeholder="Enter your role (Host, Speaker, Partner, Facilitator)"
               required
             />
             <datalist id="journey-role-suggestions">
@@ -444,7 +444,7 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
             type="url"
             value={sourceUrl}
             onChange={(e) => setSourceUrl(e.target.value)}
-            placeholder="https://example.com/events/..."
+            placeholder="Paste the official event page or announcement URL"
             required
           />
         </div>
@@ -456,7 +456,7 @@ export function AddEventPanel({ onClose }: AddEventPanelProps) {
             rows={2}
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
-            placeholder="Short description of the event"
+            placeholder="Write a brief description of what will happen at this event"
           />
         </div>
 
