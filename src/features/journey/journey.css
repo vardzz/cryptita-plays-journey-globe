@@ -984,10 +984,6 @@
     color: var(--violet);
   }
 
-  .journey-globe-canvas-wrap {
-    padding-left: 12%;
-  }
-
   .journey-globe-overlay {
     inset-inline: 34px 28px;
     bottom: 24px;
