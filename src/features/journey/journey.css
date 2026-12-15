@@ -97,13 +97,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.journey-sidebar__controls::-webkit-scrollbar {
-  display: none;
+  flex-wrap: wrap;
 }
 
 .journey-sidebar__body {
@@ -920,13 +914,63 @@
     gap: 2px;
   }
 
+  .journey-field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .journey-calendar-popover {
+    max-width: calc(100vw - 24px);
+  }
+
   .journey-zoom-pill {
     display: none;
+  }
+
+  .journey-brand {
+    top: 12px;
+    left: 12px;
+  }
+
+  .journey-brand__banner {
+    height: 28px;
+    max-width: 145px;
+  }
+
+  .journey-legend {
+    top: 12px;
+    right: 12px;
+    padding: 7px 10px;
+    gap: 5px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .journey-page[data-view="split"] .journey-sidebar__header {
+    padding: 4px 12px 10px;
+  }
+
+  .journey-sidebar__body {
+    padding: 14px 12px 20px;
+  }
+
+  .journey-segmented__btn {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .journey-segmented__btn--icon {
+    min-width: 40px;
+    padding: 0 8px;
   }
 }
 
 /* Mobile & tablet: full-screen globe + draggable bottom sheet */
 @media (max-width: 1023px) {
+  .journey-page[data-view="split"][data-sheet-snap="full"] .journey-legend {
+    opacity: 0;
+    pointer-events: none;
+  }
   .journey-page[data-view="split"] {
     position: relative;
     height: 100svh;

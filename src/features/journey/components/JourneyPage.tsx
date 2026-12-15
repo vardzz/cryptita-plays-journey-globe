@@ -112,6 +112,7 @@ function JourneyShell() {
       className="journey-page"
       data-motion={reducedMotion ? "reduced" : "normal"}
       data-view={view}
+      data-sheet-snap={sheetSnap}
     >
       <div
         className={`journey-layout ${
